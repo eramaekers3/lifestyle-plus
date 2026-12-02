@@ -7,7 +7,7 @@ import { toast } from '../lib/toast.js';
 import { fmt, todayISO } from '../lib/dates.js';
 import { plural } from '../lib/text.js';
 import {
-  STATUSES, useWatch, addTitle, saveWatch, removeWatch, restoreWatch, sorted, matches, watchStats,
+  STATUSES, useWatch, addTitle, saveWatch, linkTitle, removeWatch, restoreWatch, sorted, matches, watchStats,
   useTitleSearch, fetchDetails, lengthLabel, typeLabel, starsText, watchId, WATCH_BUDDY,
   epKey, loadEpisodes, episodesStale, progress, setEpisodes, setEpisodeNote,
 } from '../lib/watch.js';
@@ -137,6 +137,54 @@ function FindCard({ onPick, onManual }) {
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * For an entry typed in by hand: search the database by its title and pick the right one, which
+ * fills in the poster, year, cast and so on. Your rating, notes and dates stay.
+ */
+function MatchTitle({ id, item }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState(item.title);
+  const [busy, setBusy] = useState(null);
+  const { results, loading, error, q: answered } = useTitleSearch(open ? q : '', item.type || 'all');
+
+  if (!open) {
+    return (
+      <button className="mini wt-match" onClick={() => { setOpen(true); haptic('tick'); }}>
+        <Icon name="plus" size={14} /> Find details
+      </button>
+    );
+  }
+  const pick = async (r) => {
+    setBusy(r.ref);
+    const full = (await fetchDetails(r.ref)) || r;
+    linkTitle(id, full);
+    haptic('success');
+    toast(`Matched to ${full.title}${full.year ? ` (${full.year})` : ''}`);
+  };
+  return (
+    <div className="wt-matchbox">
+      <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title" autoComplete="off" autoCorrect="off" enterKeyHint="search" />
+      {loading && !results.length && <p className="hint">Looking…</p>}
+      {error && <p className="hint">{error}</p>}
+      {!loading && !error && answered && !results.length && <p className="hint">Nothing matched “{answered}”. Try fewer words.</p>}
+      {results.length > 0 && (
+        <ul className={`rows wt-results${loading ? ' stale' : ''}`}>
+          {results.slice(0, 6).map((r) => (
+            <li key={r.ref} className="row wt-row" onClick={() => !busy && pick(r)}>
+              <Poster src={r.poster} title={r.title} size="sm" />
+              <span className="row-title">
+                <b>{r.title}</b>
+                <span className="muted small">{[typeLabel(r.type), r.year].filter(Boolean).join(' · ')}</span>
+              </span>
+              {busy === r.ref ? <span className="muted small">…</span> : <Icon name="check" size={16} />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -276,6 +324,7 @@ function EntrySheet({ id, onClose }) {
   return (
     <Sheet title={item.title} onClose={onClose}>
       <TitleInfo item={item} />
+      {!item.ref && <MatchTitle id={id} item={item} />}
 
       <div className="seg wt-status wide" role="group" aria-label="Status">
         {STATUSES.map((s) => (

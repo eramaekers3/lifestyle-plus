@@ -2,7 +2,9 @@
 //
 // With a free TMDB key in the TMDB_TOKEN environment variable (the "API Read Access Token" from
 // themoviedb.org → Settings → API), searches use TMDB, which covers both movies and shows well.
-// Without one it still works, keylessly: TVmaze for shows and Apple's iTunes catalog for movies.
+// Without one it still works, keylessly: Wikipedia + Wikidata for movies (and for shows TVmaze
+// doesn't know), TVmaze for shows and their episode lists. (Apple's iTunes search used to do movies,
+// but it turns away requests from Vercel's servers, so every movie search came back empty.)
 //
 // Every result comes back in one shape:
 //   { ref, type: 'movie'|'show', title, year, poster, overview, genres: [], runtime?, seasons?,
@@ -28,6 +30,9 @@ const TV_GENRES = {
 const yearOf = (d) => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
 const stripTags = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const clip = (s, n = 600) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+// Wikimedia asks every caller to say who it is.
+const WIKI_HEADERS = { 'User-Agent': 'lifestyle-plus/1.0 (personal watch list; https://lifestyle-plus.vercel.app)', 'Api-User-Agent': 'lifestyle-plus/1.0' };
 
 async function getJson(url, headers = {}) {
   const ctrl = new AbortController();
@@ -94,7 +99,129 @@ async function tmdbDetails(kind, id) {
   };
 }
 
-/* ---------- Keyless: TVmaze (shows) and iTunes (movies) ---------- */
+/* ---------- Keyless: Wikipedia + Wikidata (movies, and shows TVmaze doesn't have) ---------- */
+
+const WIKI = 'https://en.wikipedia.org/w/api.php';
+const WD = 'https://www.wikidata.org/w/api.php';
+const wikiGet = (base, params) =>
+  getJson(`${base}?${new URLSearchParams({ format: 'json', formatversion: '2', ...params })}`, WIKI_HEADERS);
+
+// Wikipedia's one-line descriptions say what a page is: "2013 film by Francis Lawrence",
+// "American television series". That's how movies and shows are told apart from everything else.
+function wikiKind(desc = '') {
+  const d = desc.toLowerCase();
+  if (/\b(album|soundtrack|novel|book|song|single|video game|character|franchise|film series|actor|actress|director|producer|composer|award|festival|studio|episode)\b/.test(d)) return null;
+  if (/\b(television|tv|web|streaming|anime|animated) (series|miniseries|show|serial|sitcom|drama|program|programme)\b|\bminiseries\b|\bsitcom\b|\bdocuseries\b|\bseries\b/.test(d)) return 'show';
+  if (/\bfilm\b|\bmovie\b/.test(d)) return 'movie';
+  return null;
+}
+const yearIn = (s) => {
+  const m = String(s || '').match(/\b(18|19|20)\d{2}\b/);
+  return m ? Number(m[0]) : null;
+};
+// "The Hunger Games: Catching Fire (2013 film)" → "The Hunger Games: Catching Fire"
+const wikiTitle = (t) => t.replace(/\s*\((?:\d{4}\s+)?(?:[\w\s-]+\s+)?(?:film|movie|TV series|television series|miniseries|series)\)$/i, '').trim();
+
+function fromWiki(p, type) {
+  return {
+    ref: `wiki:${p.pageid}`,
+    type,
+    title: wikiTitle(p.title),
+    year: yearIn(p.description),
+    poster: p.thumbnail ? p.thumbnail.source : null,
+    overview: clip(stripTags(p.extract)),
+    genres: [],
+    score: null,
+    source: 'Wikipedia',
+  };
+}
+
+const PAGE_PROPS = {
+  prop: 'pageprops|pageimages|extracts|description',
+  ppprop: 'wikibase_item',
+  piprop: 'thumbnail',
+  pithumbsize: '342',
+  pilicense: 'any', // posters aren't free images; without this Wikipedia leaves them out
+  exintro: '1',
+  explaintext: '1',
+  exsentences: '3',
+};
+
+/** Movies (or shows) by title. Wikipedia's search shrugs off small mistakes ("Sunrise of the Reaping"). */
+async function wikiSearch(q, type) {
+  const hint = type === 'show' ? 'television series' : 'film';
+  const data = await wikiGet(WIKI, { action: 'query', generator: 'search', gsrsearch: `${q} ${hint}`, gsrlimit: '15', gsrnamespace: '0', exlimit: 'max', ...PAGE_PROPS });
+  const pages = ((data.query && data.query.pages) || []).slice().sort((a, b) => a.index - b.index);
+  return pages.map((p) => ({ p, kind: wikiKind(p.description) })).filter((x) => x.kind === type).map((x) => fromWiki(x.p, x.kind));
+}
+
+// Wikidata properties used for details.
+const P = { director: 'P57', cast: 'P161', genre: 'P136', duration: 'P2047', date: 'P577', seasons: 'P2437', episodes: 'P1113', creator: 'P170', network: 'P449' };
+const claimIds = (claims, prop) => ((claims && claims[prop]) || []).map((c) => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value && c.mainsnak.datavalue.value.id).filter(Boolean);
+const claimNum = (claims, prop) => {
+  const c = ((claims && claims[prop]) || [])[0];
+  const v = c && c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value;
+  return v && v.amount ? Math.round(Number(v.amount)) : null;
+};
+const claimYear = (claims, prop) => {
+  const years = ((claims && claims[prop]) || []).map((c) => c.mainsnak && c.mainsnak.datavalue && yearIn(c.mainsnak.datavalue.value.time)).filter(Boolean);
+  return years.length ? Math.min(...years) : null;
+};
+// "science fiction film" → "Science fiction"
+const genreName = (g) => {
+  const t = g.replace(/\s+(film|movie|television series|tv series|series|television program)$/i, '').trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : null;
+};
+
+async function wikiDetails(pageid) {
+  const data = await wikiGet(WIKI, { action: 'query', pageids: String(pageid), ...PAGE_PROPS, exsentences: '5' });
+  const p = ((data.query && data.query.pages) || [])[0];
+  if (!p || p.missing) throw Object.assign(new Error('Not found'), { status: 404 });
+  const type = wikiKind(p.description) || 'movie';
+  const out = fromWiki(p, type);
+  const qid = p.pageprops && p.pageprops.wikibase_item;
+  if (!qid) return { ...out, people: [], credit: '' };
+  try {
+    const ent = await wikiGet(WD, { action: 'wbgetentities', ids: qid, props: 'claims' });
+    const claims = ent.entities[qid].claims || {};
+    const pick = {
+      directors: claimIds(claims, P.director).slice(0, 2),
+      creators: claimIds(claims, P.creator).slice(0, 2),
+      cast: claimIds(claims, P.cast).slice(0, 5),
+      genres: claimIds(claims, P.genre).slice(0, 3),
+      network: claimIds(claims, P.network).slice(0, 1),
+    };
+    const ids = [...new Set(Object.values(pick).flat())];
+    const labels = {};
+    if (ids.length) {
+      const lab = await wikiGet(WD, { action: 'wbgetentities', ids: ids.join('|'), props: 'labels', languages: 'en' });
+      Object.entries(lab.entities || {}).forEach(([id, e]) => (labels[id] = e.labels && e.labels.en && e.labels.en.value));
+    }
+    const names = (list) => list.map((id) => labels[id]).filter(Boolean);
+    const common = {
+      year: claimYear(claims, P.date) || out.year,
+      genres: [...new Set(names(pick.genres).map(genreName).filter(Boolean))],
+      people: names(pick.cast),
+    };
+    if (type === 'movie') {
+      const d = names(pick.directors);
+      return { ...out, ...common, runtime: claimNum(claims, P.duration), credit: d.length ? `Directed by ${d.join(', ')}` : '' };
+    }
+    const c = names(pick.creators);
+    return {
+      ...out,
+      ...common,
+      seasons: claimNum(claims, P.seasons),
+      episodes: claimNum(claims, P.episodes),
+      credit: c.length ? `Created by ${c.join(', ')}` : names(pick.network)[0] || '',
+    };
+  } catch {
+    // Wikidata is extra; the Wikipedia part is enough to save the title.
+    return { ...out, people: [], credit: '' };
+  }
+}
+
+/* ---------- Keyless: TVmaze (shows) ---------- */
 
 function fromMaze(s) {
   return {
@@ -134,28 +261,19 @@ async function mazeSearch(q) {
   return data.map((d) => fromMaze(d.show));
 }
 
-async function itunesSearch(q) {
-  const data = await getJson(`https://itunes.apple.com/search?media=movie&entity=movie&limit=15&country=US&term=${encodeURIComponent(q)}`);
-  // The same film is often listed more than once (different editions); keep the first of each.
-  const seen = new Set();
-  return (data.results || []).map(fromItunes).filter((m) => {
-    const k = `${m.title.toLowerCase()}|${m.year}`;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-}
-
 async function keylessSearch(q, type) {
   const jobs = [];
-  if (type !== 'show') jobs.push(itunesSearch(q));
+  if (type !== 'show') jobs.push(wikiSearch(q, 'movie'));
   if (type !== 'movie') jobs.push(mazeSearch(q));
   const settled = await Promise.allSettled(jobs);
-  const lists = settled.filter((s) => s.status === 'fulfilled').map((s) => s.value);
+  settled.filter((x) => x.status === 'rejected').forEach((x) => console.log('media search failed:', x.reason && x.reason.message));
+  const lists = settled.filter((x) => x.status === 'fulfilled').map((x) => x.value);
   if (!lists.length) throw settled[0].reason;
+  // A show TVmaze doesn't have (or a search that only asked for shows and found none): try Wikipedia.
+  if (type === 'show' && !lists.flat().length) lists.push(await wikiSearch(q, 'show').catch(() => []));
   // Alternate movies and shows so both show up near the top.
   const out = [];
-  for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i++) lists.forEach((l) => l[i] && out.push(l[i]));
+  for (let i = 0; i < Math.max(0, ...lists.map((l) => l.length)); i++) lists.forEach((l) => l[i] && out.push(l[i]));
   return out;
 }
 
@@ -224,6 +342,7 @@ export async function details(ref) {
   const [src, a, b] = String(ref || '').split(':');
   if (src === 'tmdb' && (a === 'movie' || a === 'tv') && /^\d+$/.test(b) && hasTmdb()) return tmdbDetails(a, b);
   if (src === 'tvmaze' && /^\d+$/.test(a)) return mazeDetails(a);
+  if (src === 'wiki' && /^\d+$/.test(a)) return wikiDetails(a);
   if (src === 'itunes' && /^\d+$/.test(a)) return itunesDetails(a);
   throw Object.assign(new Error('Unknown title'), { status: 400 });
 }
@@ -233,7 +352,7 @@ export async function handle(params, send) {
   try {
     if (params.episodes) return send(200, { episodes: await episodes(params.episodes) });
     if (params.ref) return send(200, { item: await details(params.ref) });
-    return send(200, { results: await search(params.q, params.type), source: hasTmdb() ? 'TMDB' : 'TVmaze + iTunes' });
+    return send(200, { results: await search(params.q, params.type), source: hasTmdb() ? 'TMDB' : 'Wikipedia + TVmaze' });
   } catch (e) {
     const status = e.status === 404 || e.status === 400 ? e.status : 502;
     return send(status, { error: status === 502 ? 'The movie database didn’t answer. Try again in a moment.' : e.message });

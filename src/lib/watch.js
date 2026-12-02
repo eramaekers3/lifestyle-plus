@@ -63,6 +63,15 @@ export function saveWatch(id, changes) {
   put('watch', next);
 }
 
+/**
+ * Fills an entry typed in by hand with a search result's details (poster, year, cast…), keeping
+ * your status, rating, notes and dates. The entry keeps its id, so nothing else moves.
+ */
+export function linkTitle(id, info) {
+  if (!get(id) || !info || !info.ref) return;
+  saveWatch(id, { ...pickInfo(info), people: info.people || [] });
+}
+
 export function removeWatch(id) {
   const cur = get(id);
   remove(id);
