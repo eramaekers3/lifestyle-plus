@@ -192,9 +192,11 @@ One-time setup:
 1. **Vercel → lifestyle-plus → Settings → Environment Variables**, add for Production:
    `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (a Web Push key pair; `npx web-push generate-vapid-keys`)
    and `CRON_SECRET` (any long random string). Redeploy.
-2. **Supabase → SQL Editor**: paste `supabase/push.sql`, replace `{{APP_URL}}` with
-   `https://lifestyle-plus.vercel.app` and `{{CRON_SECRET}}` with the same secret, and run it. This
-   creates the tables and a job that calls `/api/push-tick` every minute.
+2. **Supabase → SQL Editor**: store the app address and the same secret in the vault (once):
+   `select vault.create_secret('https://lifestyle-plus.vercel.app', 'lifestyle_app_url');` and
+   `select vault.create_secret('<CRON_SECRET>', 'lifestyle_cron_secret');`. Then paste `supabase/push.sql`
+   and run it as-is. This creates the tables and a job that calls `/api/push-tick` every minute.
+   If notifications stop, check **Integrations → Cron → lifestyle-push-tick** run history.
 3. In the app: **Settings → Notifications → Turn on for this phone**, then **Send a test**.
 
 ## Workouts

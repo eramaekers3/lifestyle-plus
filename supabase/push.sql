@@ -1,7 +1,5 @@
 -- lifestyle+ notifications. Safe to run more than once.
 -- Run it in Supabase: Dashboard → SQL Editor → New query → paste → Run.
--- First replace {{APP_URL}} with your app's address (https://lifestyle-plus.vercel.app) and
--- {{CRON_SECRET}} with the CRON_SECRET value set in Vercel.
 
 -- Phones that turned notifications on. One row per device.
 create table if not exists public.push_subscriptions (
@@ -31,7 +29,12 @@ create table if not exists public.push_log (
 );
 alter table public.push_log enable row level security;
 
--- Every minute, ask the app to send whatever is due.
+-- Every minute, ask the app to send whatever is due. The app address and the cron secret live in
+-- Supabase's vault (not pasted into this file), so re-running this script can't break the job.
+-- One-time, if they aren't there yet (use the same secret as CRON_SECRET in Vercel):
+--   select vault.create_secret('https://lifestyle-plus.vercel.app', 'lifestyle_app_url');
+--   select vault.create_secret('<your CRON_SECRET>', 'lifestyle_cron_secret');
+-- To change the secret later: select vault.update_secret(id, '<new>') using the id from vault.secrets.
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
 
@@ -40,8 +43,10 @@ select cron.schedule(
   '* * * * *',
   $cron$
     select net.http_post(
-      url := '{{APP_URL}}/api/push-tick',
-      headers := jsonb_build_object('Authorization', 'Bearer {{CRON_SECRET}}', 'Content-Type', 'application/json'),
+      url := (select decrypted_secret from vault.decrypted_secrets where name = 'lifestyle_app_url') || '/api/push-tick',
+      headers := jsonb_build_object(
+        'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'lifestyle_cron_secret'),
+        'Content-Type', 'application/json'),
       body := '{}'::jsonb,
       timeout_milliseconds := 20000
     );

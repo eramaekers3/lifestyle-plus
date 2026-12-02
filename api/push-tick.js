@@ -82,7 +82,11 @@ async function forUser(db, userId, subs, now) {
     // Claim the key first; if it's already there, this one went out on an earlier tick.
     const { error } = await db.from('push_log').insert({ user_id: userId, key: note.key });
     if (error) continue;
-    sent += await sendTo(db, subs, note);
+    const n = await sendTo(db, subs, note);
+    // Nothing got through (e.g. Apple's push server hiccuped): release the key so the next tick,
+    // still inside the few-minute grace window, tries again.
+    if (!n) await db.from('push_log').delete().eq('user_id', userId).eq('key', note.key);
+    sent += n;
   }
   return sent;
 }
