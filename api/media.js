@@ -10,7 +10,8 @@ export default async function handler(req, res) {
   // so new episodes of a running show turn up the same day).
   res.setHeader('Cache-Control', req.query && req.query.episodes ? 'public, s-maxage=14400' : 'public, s-maxage=86400, stale-while-revalidate=604800');
   await handle(req.query || {}, (status, data) => {
-    if (status !== 200) res.setHeader('Cache-Control', 'no-store');
+    // Errors and empty searches aren't kept, so a hiccup (or a title added to the databases today) isn't stuck for a day.
+    if (status !== 200 || (data.results && !data.results.length)) res.setHeader('Cache-Control', 'no-store');
     res.status(status).json(data);
   });
 }

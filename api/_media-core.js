@@ -110,7 +110,7 @@ const wikiGet = (base, params) =>
 // "American television series". That's how movies and shows are told apart from everything else.
 function wikiKind(desc = '') {
   const d = desc.toLowerCase();
-  if (/\b(album|soundtrack|novel|book|song|single|video game|character|franchise|film series|actor|actress|director|producer|composer|award|festival|studio|episode)\b/.test(d)) return null;
+  if (/\b(album|soundtrack|score|novel|book|song|single|video game|character|franchise|film series|actor|actress|director|producer|composer|award|festival|studio|episode)\b/.test(d)) return null;
   if (/\b(television|tv|web|streaming|anime|animated) (series|miniseries|show|serial|sitcom|drama|program|programme)\b|\bminiseries\b|\bsitcom\b|\bdocuseries\b|\bseries\b/.test(d)) return 'show';
   if (/\bfilm\b|\bmovie\b/.test(d)) return 'movie';
   return null;
@@ -152,8 +152,16 @@ async function wikiSearch(q, type) {
   const hint = type === 'show' ? 'television series' : 'film';
   const data = await wikiGet(WIKI, { action: 'query', generator: 'search', gsrsearch: `${q} ${hint}`, gsrlimit: '15', gsrnamespace: '0', exlimit: 'max', ...PAGE_PROPS });
   const pages = ((data.query && data.query.pages) || []).slice().sort((a, b) => a.index - b.index);
-  return pages.map((p) => ({ p, kind: wikiKind(p.description) })).filter((x) => x.kind === type).map((x) => fromWiki(x.p, x.kind));
+  const found = pages.map((p) => ({ p, kind: wikiKind(p.description) })).filter((x) => x.kind === type).map((x) => fromWiki(x.p, x.kind));
+  // Wikipedia also returns pages that only mention the words (other films that year). Keep the ones
+  // whose title shares a real word with what you typed; if a typo leaves none, keep the top few.
+  const want = titleWords(q);
+  const close = found.filter((r) => [...titleWords(r.title)].some((w) => want.has(w)));
+  return close.length ? close : found.slice(0, 3);
 }
+const STOP = new Set(['the', 'and', 'for', 'from', 'with', 'part', 'movie', 'film', 'show', 'series']);
+const titleWords = (t) =>
+  new Set(String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)));
 
 // Wikidata properties used for details.
 const P = { director: 'P57', cast: 'P161', genre: 'P136', duration: 'P2047', date: 'P577', seasons: 'P2437', episodes: 'P1113', creator: 'P170', network: 'P449' };
