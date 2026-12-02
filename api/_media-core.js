@@ -359,7 +359,8 @@ export async function details(ref) {
 export async function handle(params, send) {
   try {
     if (params.episodes) return send(200, { episodes: await episodes(params.episodes) });
-    if (params.ref) return send(200, { item: await details(params.ref) });
+    // `item` is the same as `ref` (some link cleaners strip a `ref=` parameter).
+    if (params.ref || params.item) return send(200, { item: await details(params.ref || params.item) });
     return send(200, { results: await search(params.q, params.type), source: hasTmdb() ? 'TMDB' : 'Wikipedia + TVmaze' });
   } catch (e) {
     const status = e.status === 404 || e.status === 400 ? e.status : 502;
