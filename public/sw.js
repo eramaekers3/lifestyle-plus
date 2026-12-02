@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so lifestyle+ opens without a connection.
 // Data never goes through here; it lives in local storage and syncs to Supabase.
-const CACHE = 'lifestyleplus-v8';
+const CACHE = 'lifestyleplus-v9';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -62,9 +62,10 @@ self.addEventListener('push', (e) => {
     data = { body: e.data && e.data.text() };
   }
   e.waitUntil(
-    self.registration.showNotification(data.title || 'lifestyle+', {
+    self.registration.showNotification(data.title || '', {
       body: data.body || '',
       tag: data.tag,
+      renotify: !!data.tag,
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       data: { url: data.url || '/' },

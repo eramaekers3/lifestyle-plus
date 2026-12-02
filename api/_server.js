@@ -44,7 +44,8 @@ export const hasPushKeys = () => !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
 /** Sends one notification to each device at once. Returns how many went through. */
 export async function sendTo(db, subs, note) {
   webpush.setVapidDetails(SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
-  const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url || '/', tag: note.key });
+  // tag: the kind of notification, so a new one replaces the last of its kind instead of stacking.
+  const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url || '/', tag: note.tag || note.key });
   const results = await Promise.all(
     subs.map(async (s) => {
       try {

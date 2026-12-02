@@ -175,16 +175,10 @@ and the morning page. You can check items off in lifestyle+; Canvas itself never
 Assignments become homework. Anything named exam, midterm, final, test or quiz is marked as a test.
 Other course events (office hours, lectures) are left out.
 
-## Morning page
-
-The first time you open the app each morning (4am–noon) the morning page opens: weigh in, see today's
-calendar and what's due, block the day and pull tasks into Now, then press **Start my day**.
-"Not now" hides it until tomorrow. Turn it off in Settings → Notifications.
-
 ## Notifications
 
-lifestyle+ can send a heads-up before each time block, a morning nudge if the day isn't started, and an
-evening reminder for homework due tomorrow and upcoming tests. On iPhone this needs iOS 16.4+ and the app
+lifestyle+ can send a heads-up before each time block, a morning reminder for homework due today, an
+evening reminder for homework due tomorrow and upcoming tests, plus habits, journal and shutdown reminders. On iPhone this needs iOS 16.4+ and the app
 opened from the Home Screen.
 
 One-time setup:

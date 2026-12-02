@@ -356,8 +356,8 @@ function NotifySection({ signedIn }) {
         </label>
         <label className="toggle">
           <input type="checkbox" checked={n.morning} onChange={(e) => setN({ morning: e.target.checked })} />
-          <span>Morning nudge if the day isn’t started</span>
-          <select className="input" value={n.morningAt} disabled={!n.morning} onChange={(e) => setN({ morningAt: +e.target.value })} aria-label="Morning nudge time">
+          <span>Morning: homework due today</span>
+          <select className="input" value={n.morningAt} disabled={!n.morning} onChange={(e) => setN({ morningAt: +e.target.value })} aria-label="Due-today reminder time">
             {timeOptions(5, 11).map((m) => <option key={m} value={m}>{minToLabel(m)}</option>)}
           </select>
         </label>
@@ -370,7 +370,7 @@ function NotifySection({ signedIn }) {
         </label>
         <label className="toggle">
           <input type="checkbox" checked={n.shutdown} onChange={(e) => setN({ shutdown: e.target.checked })} />
-          <span>Shutdown reminder at night (weekly review on Sundays)</span>
+          <span>Shutdown reminder at night</span>
           <select className="input" value={n.shutdownAt} disabled={!n.shutdown} onChange={(e) => setN({ shutdownAt: +e.target.value })} aria-label="Shutdown reminder time">
             {timeOptions(17, 23).map((m) => <option key={m} value={m}>{minToLabel(m)}</option>)}
           </select>
@@ -388,10 +388,6 @@ function NotifySection({ signedIn }) {
           <select className="input" value={n.journalAt} disabled={!n.journal} onChange={(e) => setN({ journalAt: +e.target.value })} aria-label="Journal reminder time">
             {timeOptions(19, 23).map((m) => <option key={m} value={m}>{minToLabel(m)}</option>)}
           </select>
-        </label>
-        <label className="toggle">
-          <input type="checkbox" checked={s.morningPage !== false} onChange={(e) => saveSettings({ morningPage: e.target.checked })} />
-          <span>Open the morning page on the first open of each morning</span>
         </label>
       </div>
     </section>

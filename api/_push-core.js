@@ -16,23 +16,18 @@ export const DEFAULT_NOTIFY = {
 const GRACE = 4;
 
 const pad = (n) => String(n).padStart(2, '0');
-export const minLabel = (m) => {
-  let h = Math.floor(m / 60) % 24;
-  const mm = m % 60;
-  const ap = h >= 12 ? 'pm' : 'am';
-  h = h % 12 || 12;
-  return mm ? `${h}:${pad(mm)}${ap}` : `${h}${ap}`;
-};
+// Notifications are short: "9:00–10:30" (no am/pm).
+export const minLabel = (m) => `${(Math.floor(m / 60) % 24) % 12 || 12}:${pad(m % 60)}`;
 export const addDays = (s, n) => {
   const d = new Date(`${s}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
 const isDue = (nowMin, target) => nowMin - target >= 0 && nowMin - target < GRACE;
-const listOf = (items) => {
-  const names = items.slice(0, 3).map((i) => i.title + (i.course ? ` (${i.course.split(/\s+/).slice(0, 2).join(' ')})` : ''));
-  return names.join(', ') + (items.length > 3 ? ` +${items.length - 3} more` : '');
-};
+// "Read, stretch, floss +2": the first three names, then how many more.
+const names = (items, name = (x) => x.title) => items.slice(0, 3).map(name).join(', ') + (items.length > 3 ? ` +${items.length - 3}` : '');
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const dayName = (date) => DOW[new Date(`${date}T12:00:00Z`).getUTCDay()];
 
 /** When the morning and evening school notifications need the Canvas feed, so it's only fetched then. */
 export function needsSchool(now, tz, settings) {
@@ -73,99 +68,65 @@ export function habitsNotDone({ date, habits = [], logs = [], months = [] }) {
 }
 
 /**
- * Returns [{ key, title, body, url }] for notifications due at `now`.
+ * Returns [{ key, tag, title, body, url }] for notifications due at `now`.
+ * Style: the title says what to do, the line under it gives one detail. No app name, no emoji.
+ * `tag` is the kind: a new one replaces the last of the same kind on the phone.
  *   settings:  the settings record (notify prefs, canvas link)
  *   blocks:    today's time blocks [{ id, title, start, end, taskId }]
  *   tasksById: titles for blocks linked to a task
- *   started:   whether today's morning page was finished
  *   school:    Canvas items (from toItem, with done flags), or null when not loaded
  *   shutDown:  whether today's shutdown was finished
- *   reviewed:  on Sundays, whether next week's review is done
  */
-export function dueNotifications({ now, tz, settings = {}, blocks = [], tasksById = {}, started = false, school = null, shutDown = false, reviewed = true, journaled = true, habitsLeft = [] }) {
+export function dueNotifications({ now, tz, settings = {}, blocks = [], tasksById = {}, school = null, shutDown = false, journaled = true, habitsLeft = [] }) {
   const n = { ...DEFAULT_NOTIFY, ...(settings.notify || {}) };
   const { date, min } = localParts(now, tz);
   const out = [];
 
-  // 1. A heads-up before each time block.
+  // 1. Each time block: "Start deep work" / "9:00–10:30".
   if (n.blocks) {
     for (const b of blocks) {
-      const target = b.start - (n.lead || 0);
-      if (!isDue(min, target)) continue;
+      if (!isDue(min, b.start - (n.lead || 0))) continue;
       const task = b.taskId && tasksById[b.taskId];
-      const title = b.title || (task && task.title) || 'Time block';
-      const when = n.lead ? `in ${n.lead} min` : 'now';
-      out.push({
-        key: `b:${date}:${b.id}:${b.start}`,
-        title: n.lead ? `Up next: ${title}` : `Now: ${title}`,
-        body: `${minLabel(b.start)}–${minLabel(b.end)} · starts ${when}${task && task.title !== title ? ` · ${task.title}` : ''}`,
-        url: '/#plan',
-      });
+      const title = b.title || (task && task.title) || 'your next block';
+      out.push({ key: `b:${date}:${b.id}:${b.start}`, tag: 'block', title: `Start ${title}`, body: `${minLabel(b.start)}–${minLabel(b.end)}`, url: '/#plan' });
     }
   }
 
   const pending = (school || []).filter((i) => !i.done);
-  const dueToday = pending.filter((i) => i.date === date);
 
-  // 2. Morning: start the day (and what's due today).
-  if (n.morning && isDue(min, n.morningAt)) {
-    const planned = blocks.length;
-    const dueBit = dueToday.length ? `${plural(dueToday.length, 'thing')} due today: ${listOf(dueToday)}` : '';
-    if (!started) {
-      const planBit = planned ? `${plural(planned, 'block')} planned` : 'No blocks yet';
-      out.push({
-        key: `m:${date}`,
-        title: 'Start your day',
-        body: [planBit, dueBit].filter(Boolean).join(' · ') + '. Tap to weigh in and block it out.',
-        url: '/#morning',
-      });
-    } else if (dueBit) {
-      out.push({ key: `m:${date}`, title: 'Due today', body: dueBit, url: '/#plan' });
-    }
+  // 2. Morning: homework due today. "Finish 2 today" / "Lab 5, HW 9".
+  if (n.morning && school && isDue(min, n.morningAt)) {
+    const today = pending.filter((i) => i.date === date && i.kind === 'homework');
+    if (today.length) out.push({ key: `m:${date}`, tag: 'school', title: `Finish ${today.length} today`, body: names(today), url: '/#plan' });
   }
 
-  // 3. Evening: what's due tomorrow, and tests in the next two days.
+  // 3. Evening: homework due tomorrow, and tests in the next two days.
+  //    "Finish 2 for tomorrow" / "Lab 5, HW 9 · Test Thu"; with only a test, "Study for Calc exam" / "Thu".
   if (n.school && school && isDue(min, n.schoolAt)) {
     const tomorrow = addDays(date, 1);
-    const dueTomorrow = pending.filter((i) => i.date === tomorrow && i.kind === 'homework');
+    const due = pending.filter((i) => i.date === tomorrow && i.kind === 'homework');
     const tests = pending.filter((i) => i.kind === 'test' && i.date > date && i.date <= addDays(date, 2));
-    if (dueTomorrow.length || tests.length) {
-      const bits = [];
-      if (tests.length) bits.push(`${tests.length === 1 ? 'Test' : 'Tests'}: ${listOf(tests)}`);
-      if (dueTomorrow.length) bits.push(`Due tomorrow: ${listOf(dueTomorrow)}`);
-      out.push({
-        key: `s:${date}`,
-        title: tests.length ? 'Test coming up' : `${plural(dueTomorrow.length, 'thing')} due tomorrow`,
-        body: bits.join(' · '),
-        url: '/#plan',
-      });
+    if (due.length) {
+      const test = tests.length ? ` · Test ${dayName(tests[0].date)}` : '';
+      out.push({ key: `s:${date}`, tag: 'school', title: `Finish ${due.length} for tomorrow`, body: names(due) + test, url: '/#plan' });
+    } else if (tests.length) {
+      out.push({ key: `s:${date}`, tag: 'school', title: `Study for ${tests[0].title}`, body: tests.length > 1 ? `${dayName(tests[0].date)} · +${tests.length - 1} more` : dayName(tests[0].date), url: '/#plan' });
     }
   }
 
-  // 4. Night: shut down the day. On Sundays, the weekly review comes first if it isn't done.
-  if (n.shutdown && isDue(min, n.shutdownAt)) {
-    const sunday = new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
-    if (sunday && !reviewed) {
-      out.push({ key: `r:${date}`, title: 'Weekly review', body: 'Ten minutes: look back at the week, clear the backlog, set three priorities.', url: '/#review' });
-    } else if (!shutDown) {
-      out.push({ key: `sd:${date}`, title: 'Shut down the day', body: 'Close your open loops and block out tomorrow. Then you’re done.', url: '/#shutdown' });
-    }
+  // 4. Night: shut down the day.
+  if (n.shutdown && !shutDown && isDue(min, n.shutdownAt)) {
+    out.push({ key: `sd:${date}`, tag: 'shutdown', title: 'Shut down the day', body: 'Close loops, block tomorrow', url: '/#shutdown' });
   }
 
-  // 5. Evening: habits still open today.
+  // 5. Evening: habits still open. "Finish 3 habits" / "Read, stretch, floss".
   if (n.habits && habitsLeft.length && isDue(min, n.habitsAt)) {
-    const names = habitsLeft.slice(0, 3).map((h) => h.name).join(', ') + (habitsLeft.length > 3 ? ` +${habitsLeft.length - 3} more` : '');
-    out.push({
-      key: `h:${date}`,
-      title: habitsLeft.length === 1 ? `Still open: ${habitsLeft[0].name}` : `${habitsLeft.length} habits still open`,
-      body: habitsLeft.length === 1 ? 'There’s still time today. Keep the streak going.' : names,
-      url: '/#habits',
-    });
+    out.push({ key: `h:${date}`, tag: 'habits', title: `Finish ${plural(habitsLeft.length, 'habit')}`, body: names(habitsLeft, (h) => h.name), url: '/#habits' });
   }
 
-  // 6. Night: write today's journal.
+  // 6. Night: today's journal.
   if (n.journal && !journaled && isDue(min, n.journalAt)) {
-    out.push({ key: `j:${date}`, title: 'Journal', body: 'What happened today that mattered? Then rate pace, outlook, energy and others first.', url: '/#journal' });
+    out.push({ key: `j:${date}`, tag: 'journal', title: 'Write today’s journal', body: 'Then rate your day', url: '/#journal' });
   }
 
   return out;

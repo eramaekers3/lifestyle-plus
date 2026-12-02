@@ -23,8 +23,9 @@ export default async function handler(req, res) {
   if (!subs || !subs.length) return res.status(400).json({ error: 'No devices have notifications on yet.' });
   const sent = await sendTo(db, subs, {
     key: `test:${Date.now()}`,
-    title: 'lifestyle+ notifications are on',
-    body: 'You’ll get a heads-up before each block, a morning nudge, school, habit and journal reminders.',
+    tag: 'test',
+    title: 'Notifications on',
+    body: 'Blocks, school, habits, journal, shutdown',
     url: '/#plan',
   });
   res.status(200).json({ sent });

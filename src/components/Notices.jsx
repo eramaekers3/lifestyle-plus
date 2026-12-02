@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { useSettings } from '../store.js';
 import { todayISO } from '../lib/dates.js';
-import { useShutDown, useReviewed, reviewWeek, reviewDue } from '../lib/review.js';
-import { useDayStarted } from './MorningSheet.jsx';
+import { useShutDown } from '../lib/review.js';
 import { Icon } from './ui.jsx';
 
 // Small notifications that float above the tab bar instead of pushing the home screen down.
@@ -26,16 +24,11 @@ const writeHidden = (ids) => {
 
 export default function Notices() {
   const date = todayISO();
-  const { morningPage } = useSettings();
-  const started = useDayStarted(date);
   const shutDown = useShutDown(date);
-  const reviewed = useReviewed(reviewWeek());
   const [hidden, setHidden] = useState(readHidden);
   const hour = new Date().getHours();
 
   const all = [
-    !started && morningPage !== false && hour < 15 && { id: 'start', href: '#morning', icon: 'sun', text: 'Start my day', tone: 'sun' },
-    !reviewed && reviewDue() && { id: 'review', href: '#review', icon: 'review', text: 'Weekly review', tone: 'sky' },
     !shutDown && hour >= 16 && { id: 'shutdown', href: '#shutdown', icon: 'moon', text: 'Shut down the day', tone: 'lilac' },
   ].filter((n) => n && !hidden.includes(n.id));
   if (!all.length) return null;

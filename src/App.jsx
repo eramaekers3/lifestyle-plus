@@ -10,8 +10,6 @@ import CaptureSheet from './components/CaptureSheet.jsx';
 import { useLevelUp } from './components/LevelBadge.jsx';
 import CoinBadge from './components/Coins.jsx';
 import { useCoinsSetup } from './lib/coins.js';
-import MorningSheet, { useDayStarted, wantsMorning } from './components/MorningSheet.jsx';
-import { todayISO } from './lib/dates.js';
 import { toast } from './lib/toast.js';
 import { usePushKeepAlive } from './lib/push.js';
 import { useSwipe } from './lib/swipe.js';
@@ -34,11 +32,9 @@ import { resumeBankSignIn } from './lib/finance.js';
 // fetched in the background right after start-up, so they open instantly (and work offline).
 const loadSettings = () => import('./components/SettingsSheet.jsx');
 const loadShutdown = () => import('./components/ShutdownSheet.jsx');
-const loadReview = () => import('./components/ReviewSheet.jsx');
 const SettingsSheet = lazy(loadSettings);
 const ShutdownSheet = lazy(loadShutdown);
-const ReviewSheet = lazy(loadReview);
-const prefetchSheets = () => [loadSettings, loadShutdown, loadReview].forEach((load) => load().catch(() => {}));
+const prefetchSheets = () => [loadSettings, loadShutdown].forEach((load) => load().catch(() => {}));
 
 const TABS = [
   { id: 'plan', label: 'Plan', View: PlanView },
@@ -48,22 +44,6 @@ const TABS = [
   { id: 'body', label: 'Body', View: BodyView },
   { id: 'money', label: 'Money', View: MoneyView },
 ];
-// "Not now" on the morning page holds until tomorrow on this device.
-const SKIP_KEY = 'lifestyleplus.morningSkipped';
-const skippedToday = () => {
-  try {
-    return localStorage.getItem(SKIP_KEY) === todayISO();
-  } catch {
-    return false;
-  }
-};
-const skipToday = () => {
-  try {
-    localStorage.setItem(SKIP_KEY, todayISO());
-  } catch {
-    /* storage unavailable */
-  }
-};
 
 const tabFromHash = () => {
   const h = window.location.hash.slice(1);
@@ -80,10 +60,8 @@ export default function App() {
   const [settings, setSettings] = useState(false);
   const settingsData = useSettings();
   const { sample } = settingsData;
-  const started = useDayStarted(todayISO());
-  const [morning, setMorning] = useState(() => window.location.hash === '#morning');
-  // The shutdown and weekly review open from a link (#shutdown, #review), e.g. a notification or a banner.
-  const [ritual, setRitual] = useState(() => ['#shutdown', '#review'].includes(window.location.hash) ? window.location.hash.slice(1) : null);
+  // The shutdown opens from a link (#shutdown), e.g. a notification or a notice.
+  const [ritual, setRitual] = useState(() => (window.location.hash === '#shutdown' ? 'shutdown' : null));
   const sync = useSyncStatus();
   useCalendarSync();
   useCanvasSync();
@@ -117,25 +95,10 @@ export default function App() {
   useHeartIcon();
   useLevelUp();
 
-  // Open the morning page by itself on the first open of a morning, until the day is started.
-  useEffect(() => {
-    const check = () => {
-      if (document.visibilityState !== 'visible') return;
-      if (!skippedToday() && wantsMorning(settingsData, started)) setMorning(true);
-    };
-    check();
-    document.addEventListener('visibilitychange', check);
-    return () => document.removeEventListener('visibilitychange', check);
-  }, [settingsData, started]);
-
   useEffect(() => {
     const onHash = () => {
-      if (window.location.hash === '#morning') {
-        setMorning(true);
-        return;
-      }
-      if (window.location.hash === '#shutdown' || window.location.hash === '#review') {
-        setRitual(window.location.hash.slice(1));
+      if (window.location.hash === '#shutdown') {
+        setRitual('shutdown');
         return;
       }
       const next = tabFromHash();
@@ -178,7 +141,7 @@ export default function App() {
 
   const closeRitual = () => {
     setRitual(null);
-    if (['#shutdown', '#review'].includes(window.location.hash)) history.replaceState(null, '', `#${tab}`);
+    if (window.location.hash === '#shutdown') history.replaceState(null, '', `#${tab}`);
   };
 
   const { View } = TABS.find((t) => t.id === tab);
@@ -234,19 +197,9 @@ export default function App() {
       <Suspense fallback={null}>
         {settings && <SettingsSheet onClose={() => setSettings(false)} />}
         {ritual === 'shutdown' && <ShutdownSheet onClose={closeRitual} />}
-        {ritual === 'review' && <ReviewSheet onClose={closeRitual} />}
       </Suspense>
       {deep && tab !== 'plan' && <DeepPill />}
       <DeepReview />
-      {morning && (
-        <MorningSheet
-          onClose={() => {
-            setMorning(false);
-            if (!started) skipToday();
-            if (window.location.hash === '#morning') history.replaceState(null, '', '#plan');
-          }}
-        />
-      )}
       {tab === 'plan' && !deep && <Notices />}
       <Toaster />
     </div>
