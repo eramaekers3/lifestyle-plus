@@ -166,7 +166,7 @@ supabase/schema.sql       database table and security rules
 ## Connect Canvas (read-only)
 
 Homework and tests from Canvas show on the Week view ("School this week"), the Day view ("Due today")
-and the morning page. You can check items off in lifestyle+; Canvas itself never changes.
+and the plan. You can check items off in lifestyle+; Canvas itself never changes.
 
 1. Open **canvas.unl.edu** in Safari (the Canvas app doesn't show this link) and tap **Calendar**.
 2. At the bottom of the right side, tap **Calendar Feed** and copy the link.
