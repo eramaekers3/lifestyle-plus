@@ -1250,7 +1250,7 @@ form.inline .num-in { flex: 0 1 92px; }
 .li-add .input { flex: 1; }
 .li-add .btn { flex: none; width: 46px; padding: 0; display: grid; place-items: center; }
 .li-add .btn .icon { stroke-width: 2.8; }
-.li-recent { display: flex; gap: 6px; overflow-x: auto; margin: 10px -16px 2px; padding: 2px 16px 6px; scrollbar-width: none; }
+.li-recent { display: flex; gap: 6px; overflow-x: auto; margin: 10px calc(var(--pad, 16px) * -1) 2px; padding: 2px var(--pad, 16px) 6px; scrollbar-width: none; }
 .li-recent::-webkit-scrollbar { display: none; }
 .li-again { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; font-size: 13px; border-style: dashed; color: var(--muted); }
 .li-again:active { transform: scale(0.95); color: var(--ink); }

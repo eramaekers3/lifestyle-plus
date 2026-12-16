@@ -7,6 +7,14 @@ const SKIP = [
   '[data-noswipe]',
 ].join(',');
 
+/** Is the finger on a row that scrolls sideways by itself? Then the row gets the drag, not the page. */
+function inSidewaysRow(t, root) {
+  for (let el = t; el && el !== root; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+  }
+  return false;
+}
+
 /**
  * Swipe sideways to page. The page follows the finger, then slides off and the next one
  * slides in (the caller re-keys it and adds an enter class).
@@ -32,7 +40,7 @@ export function useSwipe(ref, { onSwipe, can = () => true, only, claim = false }
       g = null;
       if (e.touches.length !== 1 || e.__swipeTaken) return;
       const t = e.target;
-      if (!(t instanceof Element) || t.closest(SKIP)) return;
+      if (!(t instanceof Element) || t.closest(SKIP) || inSidewaysRow(t, root)) return;
       const { only, claim } = opts.current;
       if (only && !t.closest(only)) return;
       if (claim) e.__swipeTaken = true;

@@ -198,7 +198,7 @@
 [data-skin][data-tabnames='on'] .tab { flex: 1; flex-direction: column; gap: 2px; font-size: 11.5px; padding: 0 2px; border-radius: var(--ctl); }
 [data-skin][data-tabnames='on'] .tab .tab-l { display: inline; }
 [data-skin='mist'] .tabbar {
-  left: 0; right: 0; bottom: 0; transform: none; width: auto; border: 0; border-radius: 0; box-shadow: none; background: var(--dock);
+  left: 0; right: 0; bottom: 0; transform: none; width: auto; border: 0; border-radius: 0; box-shadow: 0 3px 0 var(--dock); /* covers the page's extra pixel below the screen */ background: var(--dock);
   padding: 9px max(12px, env(safe-area-inset-right, 0px)) calc(9px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
 }
 /* The page appears to end in two rounded corners above the dock. */
