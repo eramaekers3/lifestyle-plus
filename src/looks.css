@@ -59,7 +59,7 @@
   display: block; position: fixed; z-index: 16; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); pointer-events: none;
   background: linear-gradient(rgba(23, 27, 32, 0.62), rgba(23, 27, 32, 0.4));
 }
-[data-skin] .app { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+[data-skin] .app-col { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
 [data-skin] .view, [data-skin] .subview, [data-skin] .deep-dim { gap: var(--gap); }
 [data-skin] .topbar { background: none; }
 [data-skin] .topbar::before {

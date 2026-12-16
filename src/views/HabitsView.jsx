@@ -10,6 +10,7 @@ import { haptic } from '../lib/haptics.js';
 import { toggleHabitFx } from '../lib/game.js';
 import JournalView from './JournalView.jsx';
 import WatchView from './WatchView.jsx';
+import { scrollByY } from '../lib/scroller.js';
 
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -177,8 +178,8 @@ function HabitGrid({ habits, paused, children }) {
     if (target !== -1) moveTo(drag.id, target);
     setDrag(d);
     // Scroll the page when dragging near the top or bottom edge.
-    if (e.clientY < 90) window.scrollBy(0, -10);
-    else if (e.clientY > window.innerHeight - 150) window.scrollBy(0, 10);
+    if (e.clientY < 90) scrollByY(-10, gridRef.current);
+    else if (e.clientY > window.innerHeight - 150) scrollByY(10, gridRef.current);
   };
 
   const onUp = () => {

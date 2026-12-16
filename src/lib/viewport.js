@@ -9,43 +9,69 @@
 
 const TYPING = 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]), textarea, select, [contenteditable]';
 
-export function installViewportFix({ windowScrolls = true } = {}) {
+const isTyping = () => {
+  const a = document.activeElement;
+  return !!(a && a.matches && a.matches(TYPING));
+};
+
+export function installViewportFix() {
   if (typeof window === 'undefined') return;
   installTapWhileTyping();
   const vv = window.visualViewport;
+  const homeScreen = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  document.documentElement.classList.toggle('home-screen', homeScreen);
+  const keyboardUp = () => !!vv && window.innerHeight - vv.height > 120;
   let timer = 0;
 
-  const realign = () => {
-    const a = document.activeElement;
-    if (a && a.matches && a.matches(TYPING)) return; // still typing: the keyboard is meant to be up
-    if (vv && window.innerHeight - vv.height > 120) return; // keyboard still on its way down
-    if (!windowScrolls) {
-      // The page scrolls inside its own box, so the window itself should never be moved.
-      window.scrollTo(0, 0);
+  const realign = (tries = 0) => {
+    if (isTyping()) return; // the keyboard is meant to be up
+    if (keyboardUp()) {
+      // Still on its way down: look again shortly.
+      if (tries < 12) soon(100, tries + 1);
+      return;
+    }
+    // A real (if tiny) scroll is what makes iOS re-measure; scrolling to the same spot is ignored.
+    if (document.querySelector('.scroller')) {
+      // The page scrolls inside its own box, so the window always belongs at the very top.
+      window.scrollTo(0, 1);
+      requestAnimationFrame(() => window.scrollTo(0, 0));
       return;
     }
     const x = window.scrollX;
     const y = window.scrollY;
     const max = document.documentElement.scrollHeight - window.innerHeight;
-    // A real (if tiny) scroll is what makes iOS re-measure; scrolling to the same spot is ignored.
     window.scrollTo(x, y < max ? y + 1 : Math.max(0, y - 1));
     window.scrollTo(x, y);
   };
 
-  const soon = (ms) => {
+  const soon = (ms, tries = 0) => {
     clearTimeout(timer);
-    timer = setTimeout(realign, ms);
+    timer = setTimeout(() => realign(tries), ms);
   };
 
+  // Lets the styles tuck the menu away while the keyboard is up.
+  const markKeyboard = () => document.documentElement.classList.toggle('kb-open', isTyping() && keyboardUp());
+
   // Keyboard closing: right after the field loses focus, and again once it has finished sliding away.
-  document.addEventListener('focusout', () => soon(80));
+  document.addEventListener('focusin', markKeyboard);
+  document.addEventListener('focusout', () => {
+    soon(80);
+    setTimeout(markKeyboard, 80);
+  });
   if (vv) {
     let open = false;
     vv.addEventListener('resize', () => {
-      const now = window.innerHeight - vv.height > 120;
+      markKeyboard();
+      const now = keyboardUp();
       if (open && !now) soon(60);
       open = now;
     });
+  }
+  // If iOS leaves the window pushed up with no keyboard showing, put it back.
+  if (homeScreen) {
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 1 && !isTyping() && document.querySelector('.scroller')) soon(120);
+    }, { passive: true });
   }
   // Back from another app or the lock screen.
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && soon(120));
