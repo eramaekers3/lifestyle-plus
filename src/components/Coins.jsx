@@ -29,7 +29,7 @@ const when = (at) => {
   return d === todayISO() ? t : `${fmt(d, { weekday: 'short' })} ${t}`;
 };
 
-function ShopSheet({ c, onClose }) {
+export function ShopSheet({ c, onClose }) {
   const rewards = useRewards();
   const [editing, setEditing] = useState(false);
   const [editRow, setEditRow] = useState(null);

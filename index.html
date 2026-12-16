@@ -68,6 +68,8 @@
       @keyframes spWarp { from { transform: none; filter: none; } to { transform: scale(1.5); opacity: 0; filter: blur(6px); } }
       @keyframes spFlash { from { opacity: 0.2; } to { opacity: 0; transform: scale(1.6); } }
       @keyframes spAway { to { opacity: 0; transform: translateY(14px); filter: blur(2px); } }
+      [data-mode='light'] #splash { background: radial-gradient(120% 80% at 50% 42%, #fafaf8 0%, #eceeec 55%, #dfe2e0 100%); color: #171a1e; }
+      [data-mode='light'] #splash .sp-ecg .base { stroke: #cfd3d1; }
       @media (prefers-reduced-motion: reduce) {
         #splash *, #splash *::before { animation: none !important; }
         #splash .sp-trace,
@@ -82,7 +84,15 @@
         try {
           var db = JSON.parse(localStorage.getItem('lifestyleplus.v1'));
           var s = db && db.records && db.records['bb03f251-125a-aad3-4182-52597fc669e1'];
-          var c = s && s.data && s.data.heartColor;
+          var o = (s && s.data) || {};
+          var c = o.heartColor;
+          // Same choices as lib/theme.js, set early so the first paint is already in your look.
+          var root = document.documentElement;
+          var look = o.look || 'mist', mode = o.lookMode || 'dark';
+          if (mode === 'auto') mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          if (look !== 'classic') root.dataset.skin = look;
+          else mode = 'dark';
+          root.dataset.mode = mode;
           if (/^#[0-9a-f]{6}$/i.test(c || '')) document.documentElement.style.setProperty('--heart', c);
         } catch (e) {}
         var start = Date.now();

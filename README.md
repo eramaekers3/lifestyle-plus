@@ -23,6 +23,17 @@ iPhone (same Wi-Fi) to try it on your phone.
 
 The app starts with sample data. Tap **Clear it** at the top to start fresh.
 
+## Looks
+
+Mist and Glow (each in light, dark or matching the iPhone) and Classic, picked in Settings → Customize
+along with the accent, heading font, spacing, corners, background color, tab names and home cards.
+
+- `src/styles.css` is the whole app and is what Classic uses. `src/looks.css` sits on top for Mist and Glow
+  and only applies when `<html>` has `data-skin`. Colors there are variables per look and per light/dark.
+- `src/lib/theme.js` lists the choices and puts them on the page. `index.html` sets the look early so the loading screen matches.
+- For words in an accent or status color, use the `-t` variables (`--sun-t`, `--mint-t`…), which stay readable on light pages.
+- `src/lib/homeCards.js` lists the day page's cards: which can be half width and which start hidden.
+
 ## Set up the database (Supabase)
 
 Without this, everything saves on the device only. With it, your phone and laptop stay in sync.

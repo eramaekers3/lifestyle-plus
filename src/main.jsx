@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
+import './looks.css';
 import { isEmpty, initSync } from './store.js';
 import { seed } from './seed.js';
 import { installTapHaptics } from './lib/haptics.js';

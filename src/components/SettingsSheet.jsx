@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ACCENTS, FONTS, loadAllFonts } from '../lib/theme.js';
+import { LOOKS } from '../lib/theme.js';
+import CustomizeSheet from './CustomizeSheet.jsx';
 import { getHealthKeyInfo, createHealthKey, deleteHealthKey } from '../lib/health.js';
 import { parseStreaksExport, streaksToRecords } from '../lib/streaksImport.js';
 import { list, putMany, recentlyDeleted } from '../store.js';
-import { Sheet, HeartMark } from './ui.jsx';
+import { Icon, Sheet } from './ui.jsx';
 import { useCategories, addCategory, removeCategory } from '../lib/model.js';
-import { HEART_COLORS, DEFAULT_HEART } from '../lib/logo.js';
 import {
   useSettings, saveSettings, useSyncStatus, sync, signIn, signUp, signOut, clearSample, eraseAll,
 } from '../store.js';
@@ -587,78 +587,17 @@ function CanvasSection() {
   );
 }
 
-function HeartColor() {
-  const s = useSettings();
-  const current = (s.heartColor || DEFAULT_HEART).toLowerCase();
-  const isPreset = HEART_COLORS.some((h) => h.hex === current);
-  return (
-    <>
-      <p className="muted small" style={{ marginTop: 14 }}>Logo and app icon heart</p>
-      <div className="swatches" role="group" aria-label="Heart color">
-        {HEART_COLORS.map((h) => (
-          <button key={h.id} className="heart-swatch" aria-pressed={current === h.hex} aria-label={h.name} title={h.name} onClick={() => saveSettings({ heartColor: h.hex })}>
-            <HeartMark color={h.hex} size={30} className="" />
-          </button>
-        ))}
-        <label className={`swatch swatch-custom${isPreset ? '' : ' on'}`} title="Pick any color">
-          <input type="color" value={current} onChange={(e) => saveSettings({ heartColor: e.target.value })} aria-label="Pick any heart color" />
-        </label>
-      </div>
-      <p className="muted small" style={{ marginTop: 8 }}>
-        The logo changes right away. iPhone keeps the Home Screen icon it saved when you added the app, so to update that too, remove lifestyle+ from your Home Screen and add it again from Safari.
-      </p>
-    </>
-  );
-}
-
 function LookSection() {
-  const s = useSettings();
-  useEffect(loadAllFonts, []);
-  const current = (s.accent || '').toLowerCase();
-  const isPreset = ACCENTS.some((a) => a.hex === current);
+  const [open, setOpen] = useState(false);
+  const { look } = useSettings();
   return (
     <section className="set-sec">
       <h3>Look</h3>
-      <p className="muted small">Accent color</p>
-      <div className="swatches" role="group" aria-label="Accent color">
-        {ACCENTS.map((a) => (
-          <button
-            key={a.id}
-            className="swatch"
-            style={{ '--c': a.hex }}
-            aria-pressed={current === a.hex}
-            aria-label={a.name}
-            title={a.name}
-            onClick={() => saveSettings({ accent: a.hex })}
-          />
-        ))}
-        <label className={`swatch swatch-custom${isPreset ? '' : ' on'}`} title="Pick any color">
-          <input
-            id="accent-custom"
-            type="color"
-            value={/^#[0-9a-f]{6}$/i.test(current) ? current : '#ffcf5c'}
-            onChange={(e) => saveSettings({ accent: e.target.value })}
-            aria-label="Pick any accent color"
-          />
-        </label>
-      </div>
-
-      <HeartColor />
-
-      <p className="muted small" style={{ marginTop: 14 }}>Heading font</p>
-      <div className="font-list" role="group" aria-label="Heading font">
-        {FONTS.map((f) => (
-          <button
-            key={f.id}
-            className="font-opt"
-            aria-pressed={(s.headingFont || 'bricolage') === f.id}
-            onClick={() => saveSettings({ headingFont: f.id })}
-          >
-            <span className="sample" style={{ fontFamily: `${f.family}, system-ui, sans-serif`, fontWeight: f.weight, letterSpacing: f.tracking }}>Thursday</span>
-            <span className="fname">{f.name}</span>
-          </button>
-        ))}
-      </div>
+      <button className="cus-open" onClick={() => setOpen(true)}>
+        <span><b>Customize</b><small>{LOOKS.find((l) => l.id === look)?.name} look, colors, fonts, spacing and home cards</small></span>
+        <Icon name="right" />
+      </button>
+      {open && <CustomizeSheet onClose={() => setOpen(false)} />}
     </section>
   );
 }

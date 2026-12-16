@@ -14,6 +14,8 @@ import { useCalendarDays } from '../lib/calendar.js';
 import { useSchool, itemsOn, overdue } from '../lib/canvas.js';
 import SchoolList from '../components/SchoolList.jsx';
 import CardStack from '../components/CardStack.jsx';
+import { DAY_CARDS } from '../lib/homeCards.js';
+import { CoinsMini, SleepMini, StepsMini, WeatherMini, WeightMini, useMinisReady } from '../components/HomeMinis.jsx';
 import { PastDoneButton } from './WeekView.jsx';
 import { toggleHabitFx } from '../lib/game.js';
 import { DeepFocus } from '../components/DeepWork.jsx';
@@ -29,6 +31,7 @@ export default function DayView({ date }) {
   const calDays = useCalendarDays();
   const cal = calDays[date] || { timed: [], allDay: [] };
   const isToday = date === todayISO();
+  const ready = useMinisReady(date);
   const deepSession = useDeep();
   const deepMode = isToday && !!deepSession;
 
@@ -52,46 +55,13 @@ export default function DayView({ date }) {
     toast(`Copied ${prevBlocks.length} blocks`);
   };
 
-  return (
-    <>
-      <header className="dayhead" data-swipe-days>
-        <div>
-          <div className="eyebrow">{relDay(date)}</div>
-          <h1>
-            {fmt(date, { weekday: 'long' })}
-            <span>{fmt(date, { month: 'long', day: 'numeric' })}</span>
-          </h1>
-        </div>
-        {isToday && <FlipClock />}
-      </header>
-
-      {deepMode ? (
-        <DeepFocus s={deepSession} />
-      ) : (
-        <>
-          {isToday && (blocks.length > 0 || cal.timed.length > 0) && (
-            <DayStrip
-              blocks={blocks}
-              events={cal.timed}
-              tasks={todayTimed}
-              dayStart={settings.dayStart}
-              dayEnd={settings.dayEnd}
-            />
-          )}
-        </>
-      )}
-
-      <div className={deepMode ? 'deep-dim' : 'day-cards'}>
-      <CardStack
-        page="day"
-        cards={[
-          { id: 'now', title: 'Now', node: <NowStack /> },
-          { id: 'school', title: 'Due today', node: <SchoolDay date={date} /> },
-          {
-            id: 'blocks',
-            title: 'Time blocks',
-            node: (
-              <section className="card tl-card" aria-labelledby="tl-h" data-swipe-days>
+  const nodes = {
+    now: <NowStack />,
+    sleep: ready.sleep ? <SleepMini date={date} /> : null,
+    coins: ready.coins ? <CoinsMini /> : null,
+    school: <SchoolDay date={date} />,
+    blocks: (
+      <section className="card tl-card" aria-labelledby="tl-h" data-swipe-days>
         <div className="card-head">
           <h2 id="tl-h">Time blocks</h2>
           <span className="meta">
@@ -133,12 +103,45 @@ export default function DayView({ date }) {
           onEdit={setEdit}
         />
       </section>
-            ),
-          },
-          { id: 'habits', title: 'Habits', node: <HabitChips date={date} /> },
-          { id: 'spend', title: 'Spending this week', node: hasBanks ? <WeekSpend date={date} /> : null },
-        ]}
-      />
+    ),
+    habits: <HabitChips date={date} />,
+    spend: hasBanks ? (half) => <WeekSpend date={date} half={half} /> : null,
+    steps: ready.steps ? <StepsMini date={date} /> : null,
+    weight: ready.weight ? <WeightMini date={date} /> : null,
+    weather: ready.weather ? <WeatherMini date={date} /> : null,
+  };
+
+  return (
+    <>
+      <header className="dayhead" data-swipe-days>
+        <div>
+          <div className="eyebrow">{relDay(date)}</div>
+          <h1>
+            {fmt(date, { weekday: 'long' })}
+            <span>{fmt(date, { month: 'long', day: 'numeric' })}</span>
+          </h1>
+        </div>
+        {isToday && <FlipClock />}
+      </header>
+
+      {deepMode ? (
+        <DeepFocus s={deepSession} />
+      ) : (
+        <>
+          {isToday && (blocks.length > 0 || cal.timed.length > 0) && (
+            <DayStrip
+              blocks={blocks}
+              events={cal.timed}
+              tasks={todayTimed}
+              dayStart={settings.dayStart}
+              dayEnd={settings.dayEnd}
+            />
+          )}
+        </>
+      )}
+
+      <div className={deepMode ? 'deep-dim' : 'day-cards'}>
+        <CardStack page="day" cards={DAY_CARDS.map((c) => ({ ...c, node: nodes[c.id] }))} />
       </div>
 
       {edit && <BlockSheet block={edit} onClose={() => setEdit(null)} />}
@@ -207,7 +210,7 @@ function HabitChips({ date }) {
 }
 
 /** This week's spending (Monday on), against last week by the same day, with what's still due. */
-function WeekSpend({ date }) {
+function WeekSpend({ date, half }) {
   const f = useFinance();
   const today = todayISO();
   const from = weekStart(date);
@@ -233,6 +236,19 @@ function WeekSpend({ date }) {
   // The week runs Monday to Sunday and starts over each Monday.
   const resetIn = Math.round((Date.parse(addDays(to, 1)) - Date.parse(today)) / 864e5);
   const isCurWeek = today >= from && today <= to;
+  if (half) {
+    return (
+      <>
+        <button className="card mini-card" onClick={() => setOpen('all')}>
+          <span className="mc-head">Spending<Icon name="money" size={19} /></span>
+          <span className="mc-val">{money(spent)}</span>
+          {last > 0 && <span className="mc-note">{money(Math.abs(diff))} {diff <= 0 ? 'less' : 'more'} than last week</span>}
+          {last > 0 && <span className="mc-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (spent / last) * 100)}%` }} /></span>}
+        </button>
+        {open && <WeekPurchases f={f} start={from} today={today} pick={open} setPick={setOpen} onClose={() => setOpen(null)} />}
+      </>
+    );
+  }
   return (
     <section className="card" aria-labelledby="ws-h">
       <div className="card-head">
