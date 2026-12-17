@@ -20,6 +20,7 @@ import { PastDoneButton } from './WeekView.jsx';
 import { toggleHabitFx } from '../lib/game.js';
 import { DeepFocus } from '../components/DeepWork.jsx';
 import { useDeep } from '../lib/deep.js';
+import { TxnSheet } from '../components/PaymentSheets.jsx';
 
 export default function DayView({ date }) {
   const settings = useSettings();
@@ -312,6 +313,7 @@ function WeekSpend({ date, half }) {
 function WeekPurchases({ f, start, today, pick, setPick, onClose }) {
   const thisWs = weekStart(today);
   const [ws, setWs] = useState(start);
+  const [txn, setTxn] = useState(null);
   const from = ws;
   const to = addDays(ws, 6);
   const upto = to < today ? to : today;
@@ -390,7 +392,7 @@ function WeekPurchases({ f, start, today, pick, setPick, onClose }) {
           <ul className="rows txn-list">
             {g.txns.map((t) => (
               <li key={t.txnId} className="row">
-                <span className="row-title">
+                <button className="row-title task-open" onClick={() => setTxn(t.txnId)}>
                   <span className="title-line">
                     <i className="wk-dot" style={{ background: CAT_COLORS[t.cat] || CAT_COLORS.OTHER }} />
                     {merchantOf(t)}
@@ -398,7 +400,7 @@ function WeekPurchases({ f, start, today, pick, setPick, onClose }) {
                     {t.repeat && <span className="tag">{t.repeat.cadence.label}</span>}
                   </span>
                   <span className="task-meta"><span>{catLabel(t.cat)}</span><span>{t.account.name}</span></span>
-                </span>
+                </button>
                 <b className={`txn-amt${t.amount < 0 ? ' in' : ''}`}>{t.amount < 0 ? '+' : ''}{money(Math.abs(t.amount), true)}</b>
               </li>
             ))}
@@ -406,6 +408,7 @@ function WeekPurchases({ f, start, today, pick, setPick, onClose }) {
         </div>
       ))}
       <a className="link-btn" href="#money" onClick={onClose}>Open Money ›</a>
+      {txn && <TxnSheet top f={f} t={f.txns.find((x) => x.txnId === txn) || null} onClose={() => setTxn(null)} />}
     </Sheet>
   );
 }

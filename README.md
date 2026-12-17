@@ -119,6 +119,9 @@ it can't move money. Bank access tokens stay on the server, in a table the app i
 The app updates from your banks when you open Money (at most every 4 hours) or when you tap Update.
 Net worth history starts the day you connect and adds a point each day it updates.
 
+Tap any payment (on the Money page or in the home spending popup) to ignore it or change its category. **Rules** on the
+Money page do the same automatically by name, amount, direction or account; they cover past and new payments.
+
 ## Put it on your iPhone
 
 The Home Screen app needs a real web address (https). The easiest host is Vercel:

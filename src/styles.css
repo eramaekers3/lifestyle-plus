@@ -818,6 +818,18 @@ form.inline .num-in { flex: 0 1 92px; }
 .task-meta .k-income, .task-meta .k-giving { color: var(--mint-t); }
 .task-meta .k-invest { color: var(--sky-t); }
 .task-meta .k-transfer, .task-meta .k-ignore { color: var(--dim); }
+.txn-list .row.ignored .title-line, .txn-list .row.ignored .txn-amt { color: var(--muted); }
+.txn-list .row.ignored .txn-amt { text-decoration: line-through; }
+.txn-filter { margin: 10px 0 2px; }
+.pay-label { margin-top: 16px; }
+.rule-seg { margin: 2px 0 8px; }
+.rule-grid { margin-top: 12px; }
+.rule-fits { margin-top: 18px; padding: 12px 14px; border-radius: 14px; background: var(--raised); }
+.rule-fits p:last-child { margin-bottom: 0; }
+.rule-fit { display: flex; gap: 10px; padding: 3px 0; font-size: 14px; }
+.rule-fit span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rule-fit span + span { color: var(--muted); white-space: nowrap; }
+.rule-fit b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bank { margin-bottom: 12px; }
 .bank-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 2px; }
 .bank .rows .row b { font-variant-numeric: tabular-nums; }

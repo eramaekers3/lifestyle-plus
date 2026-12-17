@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSyncStatus } from '../store.js';
 import { addDays, fmt, todayISO } from '../lib/dates.js';
 import {
-  useFinance, useBankSync, syncBanks, connectBank, removeBank, setTxnKind, total, money, monthRange, addMonths,
-  catLabel, CAT_COLORS, KINDS, merchantOf,
+  useFinance, useBankSync, syncBanks, connectBank, removeBank, total, money, monthRange, addMonths,
+  catLabel, CAT_COLORS, KIND_LABEL, merchantOf, BLANK_RULE,
 } from '../lib/finance.js';
 import { toast } from '../lib/toast.js';
 import { Icon, Sheet } from '../components/ui.jsx';
 import CardStack from '../components/CardStack.jsx';
+import { TxnSheet, RuleSheet, RuleList } from '../components/PaymentSheets.jsx';
 import { decideRecurring, setCounted } from '../lib/subscriptions.js';
 
 const thisMonth = () => todayISO().slice(0, 7);
@@ -19,6 +20,7 @@ export default function MoneyView() {
   const sync = useSyncStatus();
   const [txn, setTxn] = useState(null);
   const [sub, setSub] = useState(null);
+  const [rule, setRule] = useState(null);
   const signedIn = !!sync.email;
 
   useEffect(() => {
@@ -57,10 +59,12 @@ export default function MoneyView() {
           { id: 'invest', title: 'Investing', node: <Investing f={f} /> },
           { id: 'giving', title: 'Giving', node: <Giving f={f} onTxn={setTxn} /> },
           { id: 'txns', title: 'Transactions', node: <Transactions f={f} onTxn={setTxn} /> },
+          { id: 'rules', title: 'Rules', node: <Rules f={f} onRule={setRule} /> },
           { id: 'accounts', title: 'Accounts', node: <Accounts f={f} bank={bank} signedIn={signedIn} /> },
         ]}
       />
-      {txn && <TxnSheet t={f.txns.find((x) => x.txnId === txn) || null} onClose={() => setTxn(null)} onSub={(id) => (setTxn(null), setSub(id))} />}
+      {rule && <RuleSheet f={f} start={rule} onClose={() => setRule(null)} />}
+      {txn && <TxnSheet f={f} t={f.txns.find((x) => x.txnId === txn) || null} onClose={() => setTxn(null)} onSub={(id) => (setTxn(null), setSub(id))} />}
       {sub && <SubSheet s={f.recurring.find((x) => x.id === sub) || null} f={f} onTxn={(id) => (setSub(null), setTxn(id))} onClose={() => setSub(null)} />}
     </>
   );
@@ -600,18 +604,16 @@ function Giving({ f, onTxn }) {
 
 /* ---------- Transactions ---------- */
 
-const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.id, k.label]));
-
 function TxnList({ txns, onTxn }) {
   return (
     <ul className="rows txn-list">
       {txns.map((t) => (
-        <li key={t.txnId} className="row">
+        <li key={t.txnId} className={`row${t.kind === 'ignore' ? ' ignored' : ''}`}>
           <button className="row-title task-open" onClick={() => onTxn(t.txnId)}>
             <span className="title-line">{merchantOf(t)}{t.pending && <span className="tag">Pending</span>}{t.repeat && <span className="tag">{t.repeat.cadence.label}</span>}</span>
             <span className="task-meta">
               <span>{fmt(t.date, { month: 'short', day: 'numeric' })}</span>
-              <span className={`k-${t.kind}`}>{t.kind === 'spend' ? catLabel(t.cat) : KIND_LABEL[t.kind]}</span>
+              <span className={`k-${t.kind}`}>{t.kind === 'spend' ? catLabel(t.cat) : t.kind === 'ignore' ? 'Ignored' : KIND_LABEL[t.kind]}</span>
               <span>{t.account.name}</span>
             </span>
           </button>
@@ -626,7 +628,10 @@ function Transactions({ f, onTxn }) {
   const [q, setQ] = useState('');
   const [n, setN] = useState(25);
   const s = q.trim().toLowerCase();
-  const list = s ? f.txns.filter((t) => `${t.name} ${t.merchant} ${catLabel(t.cat)}`.toLowerCase().includes(s)) : f.txns;
+  const [only, setOnly] = useState(false);
+  const ignored = f.txns.filter((t) => t.kind === 'ignore').length;
+  const onlyIgnored = only && ignored > 0;
+  const list = f.txns.filter((t) => (!onlyIgnored || t.kind === 'ignore') && (!s || `${t.name} ${t.merchant} ${catLabel(t.cat)}`.toLowerCase().includes(s)));
   return (
     <section className="card" aria-labelledby="tx-h">
       <div className="card-head">
@@ -634,46 +639,34 @@ function Transactions({ f, onTxn }) {
         <span className="meta">{f.txns.length}</span>
       </div>
       <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search transactions" />
+      {ignored > 0 && (
+        <div className="chips txn-filter">
+          <button className="chip" aria-pressed={!onlyIgnored} onClick={() => setOnly(false)}>All</button>
+          <button className="chip" aria-pressed={onlyIgnored} onClick={() => setOnly(true)}>Ignored · {ignored}</button>
+        </div>
+      )}
       <TxnList txns={list.slice(0, n)} onTxn={onTxn} />
       {list.length > n && <button className="mini" onClick={() => setN(n + 50)}>Show more</button>}
     </section>
   );
 }
 
-function TxnSheet({ t, onClose, onSub }) {
-  const [all, setAll] = useState(false);
-  if (!t) return null;
-  const pick = (kind) => {
-    setTxnKind(t, kind, all);
-    toast(all ? `Every ${merchantOf(t)} is now ${KIND_LABEL[kind] || 'back to automatic'}` : 'Updated');
-  };
+/* ---------- Rules ---------- */
+
+function Rules({ f, onRule }) {
   return (
-    <Sheet title={merchantOf(t)} onClose={onClose}>
-      <div className="rv-stats money-stats">
-        <div><b className={t.amount < 0 ? 'pos' : ''}>{t.amount < 0 ? '+' : ''}{money(Math.abs(t.amount), true)}</b><span>{t.amount < 0 ? 'money in' : 'money out'}</span></div>
-        <div><b>{fmt(t.date, { month: 'short', day: 'numeric' })}</b><span>{t.pending ? 'pending' : 'date'}</span></div>
-        <div><b>{t.account.name}</b><span>{t.account.institution}</span></div>
+    <section className="card" aria-labelledby="rl-h">
+      <div className="card-head">
+        <h2 id="rl-h">Rules</h2>
+        <span className="meta">{f.rules.length || ''}</span>
+        <button className="mini add-blk" onClick={() => onRule(BLANK_RULE)}><Icon name="plus" size={14} /> New rule</button>
       </div>
-      <p className="muted small">{t.name} · {catLabel(t.cat)}</p>
-      {t.repeat && (
-        <button className="link-btn" onClick={() => onSub(t.repeat.id)}>
-          Repeats {t.repeat.cadence.every}{t.repeat.active ? ` · next ${fmt(t.repeat.next, { month: 'short', day: 'numeric' })}` : ''} ›
-        </button>
+      {f.rules.length ? (
+        <RuleList f={f} onRule={onRule} />
+      ) : (
+        <p className="muted small">Ignore or categorize payments automatically by name, amount or account. Start one here, or tap a payment and choose “Make a rule”.</p>
       )}
-      <p className="cap-label" style={{ marginTop: 14 }}>Count it as</p>
-      <div className="chips">
-        {KINDS.map((k) => (
-          <button key={k.id} className="chip" aria-pressed={t.kind === k.id} onClick={() => pick(k.id)}>{k.label}</button>
-        ))}
-      </div>
-      <label className="toggle" style={{ marginTop: 12 }}>
-        <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
-        <span>Do this for every transaction from {merchantOf(t)}</span>
-      </label>
-      {(t.overridden || t.ruled) && (
-        <button className="link-btn" onClick={() => (setTxnKind(t, null, t.ruled), toast('Back to automatic'))}>Reset to automatic</button>
-      )}
-    </Sheet>
+    </section>
   );
 }
 
