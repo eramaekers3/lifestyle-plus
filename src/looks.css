@@ -45,13 +45,13 @@
 [data-skin] body:not(.deep-on)::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--haze);
   background:
-    radial-gradient(250px 250px at 2% 26%, var(--h1), transparent 100%),
-    radial-gradient(250px 280px at 104% 46%, var(--h2), transparent 100%);
+    radial-gradient(520px 560px at -8% 16%, color-mix(in srgb, var(--h1) 82%, transparent) 0%, color-mix(in srgb, var(--h1) 67.2%, transparent) 16%, color-mix(in srgb, var(--h1) 50.8%, transparent) 31%, color-mix(in srgb, var(--h1) 35.3%, transparent) 45%, color-mix(in srgb, var(--h1) 22.1%, transparent) 58%, color-mix(in srgb, var(--h1) 11.5%, transparent) 71%, color-mix(in srgb, var(--h1) 4.9%, transparent) 83%, color-mix(in srgb, var(--h1) 1.2%, transparent) 93%, transparent 100%),
+    radial-gradient(540px 620px at 110% 62%, color-mix(in srgb, var(--h2) 82%, transparent) 0%, color-mix(in srgb, var(--h2) 67.2%, transparent) 16%, color-mix(in srgb, var(--h2) 50.8%, transparent) 31%, color-mix(in srgb, var(--h2) 35.3%, transparent) 45%, color-mix(in srgb, var(--h2) 22.1%, transparent) 58%, color-mix(in srgb, var(--h2) 11.5%, transparent) 71%, color-mix(in srgb, var(--h2) 4.9%, transparent) 83%, color-mix(in srgb, var(--h2) 1.2%, transparent) 93%, transparent 100%);
 }
 [data-skin='glow'] body:not(.deep-on)::before {
   background:
-    radial-gradient(290px 210px at 50% 38%, var(--h1), transparent 100%),
-    radial-gradient(220px 210px at 106% 23%, var(--h2), transparent 100%);
+    radial-gradient(480px 440px at 50% 34%, color-mix(in srgb, var(--h1) 82%, transparent) 0%, color-mix(in srgb, var(--h1) 67.2%, transparent) 16%, color-mix(in srgb, var(--h1) 50.8%, transparent) 31%, color-mix(in srgb, var(--h1) 35.3%, transparent) 45%, color-mix(in srgb, var(--h1) 22.1%, transparent) 58%, color-mix(in srgb, var(--h1) 11.5%, transparent) 71%, color-mix(in srgb, var(--h1) 4.9%, transparent) 83%, color-mix(in srgb, var(--h1) 1.2%, transparent) 93%, transparent 100%),
+    radial-gradient(420px 400px at 112% 8%, color-mix(in srgb, var(--h2) 82%, transparent) 0%, color-mix(in srgb, var(--h2) 67.2%, transparent) 16%, color-mix(in srgb, var(--h2) 50.8%, transparent) 31%, color-mix(in srgb, var(--h2) 35.3%, transparent) 45%, color-mix(in srgb, var(--h2) 22.1%, transparent) 58%, color-mix(in srgb, var(--h2) 11.5%, transparent) 71%, color-mix(in srgb, var(--h2) 4.9%, transparent) 83%, color-mix(in srgb, var(--h2) 1.2%, transparent) 93%, transparent 100%);
 }
 /* The iPhone always draws its clock and battery in white over the app, so light pages get a soft shade behind them. */
 .clock-shade { display: none; }

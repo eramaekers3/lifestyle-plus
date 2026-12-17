@@ -138,6 +138,16 @@ export function useTheme() {
     root.setProperty('--display-tracking', f.tracking);
     root.setProperty('--display-scale', String(f.scale || 1)); // some fonts run big or small for their size
   }, [headingFont]);
+  // Read by index.html before the app loads, so the loading screen matches.
+  useEffect(() => {
+    const f = fontById(headingFont);
+    const href = f.id === 'bricolage' ? null : `https://fonts.googleapis.com/css2?family=${f.query}&display=swap`;
+    try {
+      localStorage.setItem('lifestyleplus.splash', JSON.stringify({ id: f.id, family: f.family, weight: f.weight, scale: f.scale || 1, accent: accentTokens(accent || ACCENTS[0].hex).accent, data: { spacing, corners, backdrop }, href }));
+    } catch {
+      /* private browsing */
+    }
+  }, [headingFont, accent, spacing, corners, backdrop]);
 }
 
 /**
