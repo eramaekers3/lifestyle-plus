@@ -3,7 +3,7 @@ import { saveSettings, useSettings } from '../store.js';
 import { ACCENTS, BACKDROPS, CORNERS, FONTS, LOOKS, MODES, SPACINGS, fontById, loadAllFonts } from '../lib/theme.js';
 import { DEFAULT_HEART, HEART_COLORS } from '../lib/logo.js';
 import { DAY_CARDS } from '../lib/homeCards.js';
-import { ArrangeList, Switch } from './CardStack.jsx';
+import { ArrangeList } from './CardStack.jsx';
 import { HeartMark, Sheet } from './ui.jsx';
 
 /** Everything about how the app looks, in one place. Changes show right away behind the sheet. */
@@ -81,10 +81,6 @@ export default function CustomizeSheet({ onClose }) {
           {pick('corners', CORNERS, 'Corners')}
           <h3>Background color</h3>
           {pick('backdrop', BACKDROPS, 'Background color')}
-          <div className="cus-row">
-            <span>Names under every tab</span>
-            <Switch on={!!s.tabNames} label="Names under every tab" onChange={(v) => saveSettings({ tabNames: v })} />
-          </div>
         </section>
       )}
 

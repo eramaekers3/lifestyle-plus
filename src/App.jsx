@@ -22,11 +22,10 @@ import { DeepPill } from './components/DeepWork.jsx';
 import DeepReview from './components/DeepReview.jsx';
 import { useDeep, useWakeLock } from './lib/deep.js';
 import PlanView from './views/PlanView.jsx';
-import StackView from './views/StackView.jsx';
+import TasksView from './views/TasksView.jsx';
 import HabitsView from './views/HabitsView.jsx';
-import BodyView from './views/BodyView.jsx';
+import JournalView from './views/JournalView.jsx';
 import MoneyView from './views/MoneyView.jsx';
-import ListsView from './views/ListsView.jsx';
 import { resumeBankSignIn } from './lib/finance.js';
 
 // Sheets opened now and then load separately, so the first screen comes up faster. They're
@@ -39,18 +38,22 @@ const prefetchSheets = () => [loadSettings, loadShutdown].forEach((load) => load
 
 const TABS = [
   { id: 'plan', label: 'Plan', View: PlanView },
-  { id: 'stack', label: 'Stack', View: StackView },
-  { id: 'lists', label: 'Lists', View: ListsView },
-  { id: 'habits', label: 'Self', View: HabitsView },
-  { id: 'body', label: 'Body', View: BodyView },
+  { id: 'stack', label: 'Tasks', View: TasksView },
   { id: 'money', label: 'Money', View: MoneyView },
 ];
+// Pages that open from a widget on Plan. They keep the Plan tab lit and have a way back.
+const SUBPAGES = [
+  { id: 'habits', View: HabitsView },
+  { id: 'journal', View: JournalView },
+];
+const PAGES = [TABS[0], ...SUBPAGES, ...TABS.slice(1)]; // left to right, for which side a page slides in from
 
 const tabFromHash = () => {
   const h = window.location.hash.slice(1);
-  if (h === 'journal' || h === 'watch') return 'habits'; // the journal and watch list live on the Self tab
-  return TABS.some((t) => t.id === h) ? h : 'plan';
+  if (['tasks', 'lists', 'watch'].includes(h)) return 'stack'; // the Tasks tab; #tasks is whichever page it was left on
+  return PAGES.some((t) => t.id === h) ? h : 'plan';
 };
+const order = (id) => PAGES.findIndex((t) => t.id === id);
 
 export default function App() {
   const [tab, setTab] = useState(tabFromHash);
@@ -103,8 +106,8 @@ export default function App() {
         return;
       }
       const next = tabFromHash();
-      const idx = (id) => TABS.findIndex((t) => t.id === id);
-      setEnter(Math.sign(idx(next) - idx(tabRef.current)));
+      if (next === tabRef.current) return; // moving within a tab, which handles that itself
+      setEnter(Math.sign(order(next) - order(tabRef.current)));
       tabRef.current = next;
       setTab(next);
       scrollToTop();
@@ -125,27 +128,29 @@ export default function App() {
   // Switch tabs directly (no waiting on a hashchange round-trip), then record it in the URL.
   const go = (id) => {
     if (id === tab) return scrollToTop(true);
-    const idx = (x) => TABS.findIndex((t) => t.id === x);
-    setEnter(Math.sign(idx(id) - idx(tabRef.current)));
+    setEnter(Math.sign(order(id) - order(tabRef.current)));
     tabRef.current = id;
     setTab(id);
     scrollToTop();
-    history.pushState(null, '', `#${id}`);
+    history.pushState(null, '', `#${id === 'stack' ? 'tasks' : id}`);
   };
 
   // Swipe anywhere on a main screen to move between tabs (the calendar swipes days instead).
+  // From a page opened off Plan, swiping back returns to Plan.
   const tabIdx = TABS.findIndex((t) => t.id === tab);
+  const isSub = tabIdx < 0;
+  const beside = (dir) => (isSub ? (dir < 0 ? TABS[0] : null) : TABS[tabIdx + dir]);
   useSwipe(pager, {
-    can: (dir) => !!TABS[tabIdx + dir],
-    onSwipe: (dir) => TABS[tabIdx + dir] && go(TABS[tabIdx + dir].id),
+    can: (dir) => !!beside(dir),
+    onSwipe: (dir) => beside(dir) && go(beside(dir).id),
   });
 
   const closeRitual = () => {
     setRitual(null);
-    if (window.location.hash === '#shutdown') history.replaceState(null, '', `#${tab}`);
+    if (window.location.hash === '#shutdown') history.replaceState(null, '', `#${tab === 'stack' ? 'tasks' : tab}`);
   };
 
-  const { View } = TABS.find((t) => t.id === tab);
+  const { View } = PAGES.find((t) => t.id === tab);
   const syncLabel = {
     local: 'This device only',
     'signed-out': 'Not signed in',
@@ -180,23 +185,27 @@ export default function App() {
 
       <div className="pager app-pager" ref={pager}>
         <main className={`view${enter ? (enter > 0 ? ' enter-next' : ' enter-prev') : ''}`} key={tab}>
+          {isSub && <button className="mini back-btn" onClick={() => go('plan')}><Icon name="left" size={16} /> Plan</button>}
           <View />
         </main>
       </div>
       </div>
       </div>
 
-      <nav className="tabbar" aria-label="Sections">
-        {TABS.map((t) => (
-          <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)} aria-label={t.label}>
-            <Icon name={t.id} size={22} />
-            <span className="tab-l">{t.label}</span>
-          </button>
-        ))}
+      {/* The tabs move between pages; + adds something, so it's a button of its own beside them. */}
+      <div className="tabbar">
+        <nav className="tabs" aria-label="Sections">
+          {TABS.map((t, i) => (
+            <button key={t.id} className="tab" aria-current={tab === t.id || (isSub && i === 0) ? 'page' : undefined} onClick={() => go(t.id)} aria-label={t.label}>
+              <Icon name={t.id} size={22} />
+              <span className="tab-l">{t.label}</span>
+            </button>
+          ))}
+        </nav>
         <button className="fab" onClick={() => setCapture(true)} aria-label="Capture a task">
           <Icon name="plus" size={26} />
         </button>
-      </nav>
+      </div>
 
       {capture && <CaptureSheet onClose={() => setCapture(false)} />}
       <Suspense fallback={null}>

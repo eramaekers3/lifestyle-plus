@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useKind, useSettings, putMany } from '../store.js';
 import { addDays, fmt, fmtDur, nowMin, relDay, todayISO, weekStart } from '../lib/dates.js';
 import { useFinance, total as sumKind, money, merchantOf, catLabel, CAT_COLORS } from '../lib/finance.js';
-import { useHabits } from '../lib/model.js';
 import { toast } from '../lib/toast.js';
 import { FlipClock, Icon, Sheet } from '../components/ui.jsx';
 import NowStack from '../components/NowStack.jsx';
@@ -15,9 +14,9 @@ import { useSchool, itemsOn, overdue } from '../lib/canvas.js';
 import SchoolList from '../components/SchoolList.jsx';
 import CardStack from '../components/CardStack.jsx';
 import { DAY_CARDS } from '../lib/homeCards.js';
-import { CoinsMini, SleepMini, StepsMini, WeatherMini, WeightMini, useMinisReady } from '../components/HomeMinis.jsx';
+import { CoinsMini, WeatherMini, useMinisReady } from '../components/HomeMinis.jsx';
+import { BodyWidget, HabitsWidget, JournalWidget, useBodyReady } from '../components/HomeWidgets.jsx';
 import { PastDoneButton } from './WeekView.jsx';
-import { toggleHabitFx } from '../lib/game.js';
 import { DeepFocus } from '../components/DeepWork.jsx';
 import { useDeep } from '../lib/deep.js';
 
@@ -32,6 +31,7 @@ export default function DayView({ date }) {
   const cal = calDays[date] || { timed: [], allDay: [] };
   const isToday = date === todayISO();
   const ready = useMinisReady(date);
+  const bodyReady = useBodyReady(date);
   const deepSession = useDeep();
   const deepMode = isToday && !!deepSession;
 
@@ -56,8 +56,10 @@ export default function DayView({ date }) {
   };
 
   const nodes = {
+    checks: <HabitsWidget date={date} />,
+    journal: <JournalWidget date={date} />,
     now: <NowStack />,
-    sleep: ready.sleep ? <SleepMini date={date} /> : null,
+    body: bodyReady ? <BodyWidget date={date} /> : null,
     coins: ready.coins ? <CoinsMini /> : null,
     school: <SchoolDay date={date} />,
     blocks: (
@@ -104,10 +106,7 @@ export default function DayView({ date }) {
         />
       </section>
     ),
-    habits: <HabitChips date={date} />,
     spend: hasBanks ? (half) => <WeekSpend date={date} half={half} /> : null,
-    steps: ready.steps ? <StepsMini date={date} /> : null,
-    weight: ready.weight ? <WeightMini date={date} /> : null,
     weather: ready.weather ? <WeatherMini date={date} /> : null,
   };
 
@@ -173,38 +172,6 @@ function SchoolDay({ date }) {
           <SchoolList items={soon} />
         </>
       )}
-    </section>
-  );
-}
-
-function HabitChips({ date }) {
-  const { habits, isDone } = useHabits();
-  if (!habits.length) return null;
-  const n = habits.filter((h) => isDone(h, date)).length;
-  return (
-    <section className="card" aria-labelledby="hab-h">
-      <div className="card-head">
-        <h2 id="hab-h">Habits</h2>
-        <span className="meta">{n} of {habits.length}</span>
-      </div>
-      <div className="chips">
-        {habits.map((h) => {
-          const on = isDone(h, date);
-          const avoid = h.mode === 'avoid';
-          return (
-            <button
-              key={h.id}
-              className={`chip habit-chip${on ? ' on' : ''}${avoid ? ' avoid' : ''}${avoid && !on ? ' slipped' : ''}`}
-              aria-pressed={on}
-              aria-label={avoid ? `${h.name}: ${on ? 'clean so far, tap to mark a slip' : 'slipped, tap to undo'}` : h.name}
-              onClick={(e) => toggleHabitFx(h, date, on, e.currentTarget)}
-            >
-              <span className="tick">{on ? <Icon name="check" size={12} /> : avoid ? '×' : null}</span>
-              {h.name}
-            </button>
-          );
-        })}
-      </div>
     </section>
   );
 }

@@ -7,7 +7,8 @@ The center of it is planning, based on Cal Newport's approach:
 2. **Time-block the day.** Give every hour a job on the day timeline. Tap empty space to add a block, tap a block to edit it. When the day goes off plan, just re-block the rest of it.
 3. **Pull, don't push.** Tasks wait in the **backlog**. Only a few (3 by default) sit in **Now**. When you finish one, a slot opens and you pull the next.
 
-Also included: habits with streaks, weigh-ins with a trend line, and a workout logger.
+Habits, the journal, and sleep / weight / steps are widgets on Plan (`src/components/HomeWidgets.jsx`). Stack, lists and
+the watch list share the Tasks tab. Sleep, weight and steps in full are in fit+ (Progress → Body).
 
 ## Run it on your computer
 
@@ -26,7 +27,7 @@ The app starts with sample data. Tap **Clear it** at the top to start fresh.
 ## Looks
 
 Mist and Glow (each in light, dark or matching the iPhone) and Classic, picked in Settings → Customize
-along with the accent, heading font, spacing, corners, background color, tab names and home cards.
+along with the accent, heading font, spacing, corners, background color and home cards.
 
 - `src/styles.css` is the whole app and is what Classic uses. `src/looks.css` sits on top for Mist and Glow
   and only applies when `<html>` has `data-skin`. Colors there are variables per look and per light/dark.

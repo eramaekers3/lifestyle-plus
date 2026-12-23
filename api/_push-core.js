@@ -121,7 +121,7 @@ export function dueNotifications({ now, tz, settings = {}, blocks = [], tasksByI
 
   // 5. Evening: habits still open. "Finish 3 habits" / "Read, stretch, floss".
   if (n.habits && habitsLeft.length && isDue(min, n.habitsAt)) {
-    out.push({ key: `h:${date}`, tag: 'habits', title: `Finish ${plural(habitsLeft.length, 'habit')}`, body: names(habitsLeft, (h) => h.name), url: '/#habits' });
+    out.push({ key: `h:${date}`, tag: 'habits', title: `Finish ${plural(habitsLeft.length, 'habit')}`, body: names(habitsLeft, (h) => h.name), url: '/#plan' });
   }
 
   // 6. Night: today's journal.

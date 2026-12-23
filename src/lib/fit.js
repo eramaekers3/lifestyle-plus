@@ -150,14 +150,14 @@ export async function syncFit(session) {
       toast(`fit+ workout: +${xp} XP · +${coins} coins${prs}`);
     }
   } catch (e) {
-    // Offline, or fit+'s table isn't reachable: say so on the Body tab, and try again next sync.
+    // Offline, or fit+'s table isn't reachable: try again next sync.
     setStatus({ state: 'error', error: (e && e.message) || String(e) });
   } finally {
     pulling = false;
   }
 }
 
-/** Check fit+ right now (the refresh button on the Body tab). */
+/** Check fit+ right now . */
 export async function refreshFit() {
   if (!supabase) return;
   const { data } = await supabase.auth.getSession();

@@ -166,7 +166,7 @@ export function remove(id) {
 
 export const SETTINGS_ID = idFor('settings');
 const NO_CALENDARS = [];
-export const DEFAULT_SETTINGS = { stackLimit: 3, dayStart: 7, dayEnd: 23, sample: false, calendars: NO_CALENDARS, accent: '#ffcf5c', headingFont: 'bricolage', look: 'mist', lookMode: 'dark', spacing: 'cozy', corners: 'round', backdrop: 'soft', tabNames: false };
+export const DEFAULT_SETTINGS = { stackLimit: 3, dayStart: 7, dayEnd: 23, sample: false, calendars: NO_CALENDARS, accent: '#ffcf5c', headingFont: 'bricolage', look: 'mist', lookMode: 'dark', spacing: 'cozy', corners: 'round', backdrop: 'soft' };
 
 // The same settings object is handed out until settings change, so it's safe in effect deps.
 let settingsFrom;

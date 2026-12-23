@@ -108,18 +108,18 @@ const BAR = { mist: { light: '#e6e8e7', dark: '#1b1f20' }, glow: { light: '#f7f7
 
 /** Applies everything from Customize to the page. Mount once. */
 export function useTheme() {
-  const { accent, headingFont, look, spacing, corners, backdrop, tabNames } = useSettings();
+  const { accent, headingFont, look, spacing, corners, backdrop } = useSettings();
   const chosen = useMode();
   const mode = look === 'classic' ? 'dark' : chosen; // Classic is dark by design
   useEffect(() => {
     const d = document.documentElement.dataset;
     if (look === 'classic') delete d.skin;
     else d.skin = look;
-    Object.assign(d, { mode, spacing, corners, backdrop, tabnames: tabNames ? 'on' : 'off' });
+    Object.assign(d, { mode, spacing, corners, backdrop });
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = (BAR[look] || BAR.mist)[mode];
     if (look !== 'classic') loadFonts([fontById('geist')], 'font-geist');
-  }, [look, mode, spacing, corners, backdrop, tabNames]);
+  }, [look, mode, spacing, corners, backdrop]);
   useEffect(() => {
     const t = accentTokens(accent || ACCENTS[0].hex);
     const root = document.documentElement.style;
