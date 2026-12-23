@@ -206,11 +206,22 @@ function WeekSpend({ date, half }) {
   if (half) {
     return (
       <>
-        <button className="card mini-card" onClick={() => setOpen('all')}>
+        <button
+          className="card mini-card spend-mini"
+          onClick={() => setOpen('all')}
+          aria-label={`Spending this week: ${money(spent)}${last > 0 ? `, ${money(Math.abs(diff))} ${diff <= 0 ? 'less' : 'more'} than last week by now` : ''}. See purchases`}
+        >
           <span className="mc-head">Spending<Icon name="money" size={19} /></span>
           <span className="mc-val">{money(spent)}</span>
-          {last > 0 && <span className="mc-note one">{money(Math.abs(diff))} {diff <= 0 ? 'under' : 'over'} last week</span>}
-          {last > 0 && <span className="mc-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (spent / last) * 100)}%` }} /></span>}
+          {isCurWeek && <span className="mc-note one">{money((days.find((x) => x.d === today) || { v: 0 }).v)} today</span>}
+          {last > 0 && <span className="mc-note one">{diff <= 0 ? '▼' : '▲'} {money(Math.abs(diff))} vs last week</span>}
+          <span className="ws-days" aria-hidden="true">
+            {days.map((x) => (
+              <span key={x.d} className={x.d === today ? 'today' : x.d > today ? 'future' : ''}>
+                <i style={{ height: `${x.v ? Math.max(12, (x.v / max) * 100) : 0}%` }} />
+              </span>
+            ))}
+          </span>
         </button>
         {open && <WeekPurchases f={f} start={from} today={today} pick={open} setPick={setOpen} onClose={() => setOpen(null)} />}
       </>

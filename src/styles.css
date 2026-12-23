@@ -2248,3 +2248,12 @@ body { overflow-x: clip; }
 .bs-week .cur { color: var(--ink); }
 .bs-week .cur i { background: var(--c); }
 .back-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; }
+/* Spending widget: a bar for each day, Monday to Sunday */
+.spend-mini { gap: 3px; }
+.spend-mini .mc-val { font-size: calc(27px * var(--display-scale, 1)); margin-block: 3px 2px; }
+.body-mini { justify-content: space-between; }
+.ws-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; height: 22px; margin-top: auto; }
+.ws-days > span { display: flex; align-items: flex-end; border-radius: 4px; background: var(--track, var(--raised)); overflow: hidden; }
+.ws-days i { display: block; width: 100%; border-radius: 4px; background: color-mix(in srgb, var(--sun) 50%, var(--raised)); }
+.ws-days .today i { background: var(--sun); }
+.ws-days .future { opacity: 0.5; }
