@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LOOKS } from '../lib/theme.js';
-import CustomizeSheet from './CustomizeSheet.jsx';
+import CustomizePage from './CustomizeSheet.jsx';
 import { getHealthKeyInfo, createHealthKey, deleteHealthKey } from '../lib/health.js';
 import { parseStreaksExport, streaksToRecords } from '../lib/streaksImport.js';
 import { list, putMany, recentlyDeleted } from '../store.js';
@@ -18,52 +18,107 @@ import { DEFAULT_NOTIFY } from '../../api/_push-core.js';
 import { useShootStatus, loadShoots } from '../lib/shootStack.js';
 import { settingsVersions, recentChanges, restoreVersion, settingsSummary, kindName, labelOf, exportBackup } from '../lib/history.js';
 
+/**
+ * Settings is a short menu; each row opens a page in the same sheet, with Back in the corner.
+ * Changing the page moves the sheet back to its top.
+ */
 export default function SettingsSheet({ onClose }) {
   const s = useSettings();
   const st = useSyncStatus();
-  const [confirmErase, setConfirmErase] = useState(false);
+  const [page, setPage] = useState(null);
+  const top = useRef(null);
+  const signedIn = !!st.email;
+  const go = (p) => {
+    setPage(p);
+    const sheet = top.current && top.current.closest('.sheet');
+    if (sheet) sheet.scrollTop = 0;
+  };
+
+  const n = { ...DEFAULT_NOTIFY, ...(s.notify || {}) };
+  const reminders = ['blocks', 'morning', 'school', 'shutdown', 'habits', 'journal'].filter((k) => n[k]).length;
+  const PAGES = [
+    { id: 'look', icon: 'sun', title: 'Look', note: `${LOOKS.find((l) => l.id === s.look)?.name}, colors, fonts and home cards` },
+    { id: 'notifications', icon: 'bell', title: 'Notifications', note: reminders ? `${reminders} reminder${reminders === 1 ? '' : 's'} on` : 'Off' },
+    { id: 'connections', icon: 'link', title: 'Connections', note: 'Calendar, Canvas, shoot+, Apple Health, Siri' },
+    { id: 'planning', icon: 'plan', title: 'Planning', note: 'Stack size, day hours and task categories' },
+    { id: 'backup', icon: 'back', title: 'Backup and data', note: 'History, import and erase' },
+  ];
+  const here = PAGES.find((p) => p.id === page);
 
   return (
-    <Sheet title="Settings" onClose={onClose}>
-      <section className="set-sec">
-        <h3>Sync</h3>
-        {st.state === 'local' ? (
-          <p className="muted">
-            Sync isn’t set up yet, so everything saves on this device only. Add your Supabase keys to the <code>.env</code> file to sync between your phone and laptop (the README walks through it).
-          </p>
-        ) : st.email ? (
+    <Sheet title={here ? here.title : 'Settings'} onClose={onClose} onBack={here && (() => go(null))}>
+      <div ref={top} key={page || 'menu'} className="set-page">
+        {!here && (
           <>
-            <p>Signed in as <b>{st.email}</b></p>
-            <p className="muted small">
-              {st.state === 'syncing' && 'Syncing…'}
-              {st.state === 'synced' && st.lastSynced && `Synced at ${new Date(st.lastSynced).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
-              {st.state === 'offline' && 'Offline. Changes will sync when you reconnect.'}
-              {st.state === 'error' && `Sync failed: ${st.error}`}
-            </p>
-            <div className="btn-row">
-              <button className="btn ghost" onClick={() => sync()}>Sync now</button>
-              <button className="btn ghost" onClick={() => signOut()}>Sign out</button>
-            </div>
+            <Account st={st} />
+            <ul className="set-menu">
+              {PAGES.map((p) => (
+                <li key={p.id}>
+                  <button onClick={() => go(p.id)}>
+                    <Icon name={p.icon} size={21} />
+                    <span><b>{p.title}</b><small>{p.note}</small></span>
+                    <Icon name="right" size={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
           </>
-        ) : (
-          <AuthForm />
         )}
-      </section>
+        {page === 'look' && <CustomizePage />}
+        {page === 'notifications' && <NotifySection signedIn={signedIn} />}
+        {page === 'connections' && (
+          <>
+            <CalendarSection />
+            <CanvasSection />
+            <ShootSection signedIn={signedIn} />
+            <HealthSection signedIn={signedIn} />
+            <SiriSection signedIn={signedIn} />
+          </>
+        )}
+        {page === 'planning' && <Planning s={s} />}
+        {page === 'backup' && (
+          <>
+            <HistorySection signedIn={signedIn} />
+            <StreaksImport />
+            <DataSection s={s} />
+          </>
+        )}
+      </div>
+    </Sheet>
+  );
+}
 
-      <LookSection />
+function Account({ st }) {
+  return (
+    <section className="set-sec">
+      {st.state === 'local' ? (
+        <p className="muted">
+          Sync isn’t set up yet, so everything saves on this device only. Add your Supabase keys to the <code>.env</code> file to sync between your phone and laptop (the README walks through it).
+        </p>
+      ) : st.email ? (
+        <>
+          <p>Signed in as <b>{st.email}</b></p>
+          <p className="muted small">
+            {st.state === 'syncing' && 'Syncing…'}
+            {st.state === 'synced' && st.lastSynced && `Synced at ${new Date(st.lastSynced).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
+            {st.state === 'offline' && 'Offline. Changes will sync when you reconnect.'}
+            {st.state === 'error' && `Sync failed: ${st.error}`}
+          </p>
+          <div className="btn-row">
+            <button className="btn ghost" onClick={() => sync()}>Sync now</button>
+            <button className="btn ghost" onClick={() => signOut()}>Sign out</button>
+          </div>
+        </>
+      ) : (
+        <AuthForm />
+      )}
+    </section>
+  );
+}
 
-      <NotifySection signedIn={!!st.email} />
-
-      <CalendarSection />
-
-      <CanvasSection />
-
-      <ShootSection signedIn={!!st.email} />
-
-      <HealthSection signedIn={!!st.email} />
-
-      <SiriSection signedIn={!!st.email} />
-
+function Planning({ s }) {
+  return (
+    <>
       <section className="set-sec">
         <h3>Stack</h3>
         <p className="muted small">How many tasks can sit in Now at once. Fewer means more focus.</p>
@@ -93,31 +148,32 @@ export default function SettingsSheet({ onClose }) {
       </section>
 
       <CategoriesSection />
+    </>
+  );
+}
 
-      <StreaksImport />
-
-      <HistorySection signedIn={!!st.email} />
-
-      <section className="set-sec">
-        <h3>Data</h3>
-        <div className="btn-row">
-          {s.sample && (
-            <button className="btn ghost" onClick={() => { clearSample(); toast('Sample data cleared'); }}>Clear sample data</button>
-          )}
-          <button
-            className={`btn ${confirmErase ? 'danger' : 'ghost'}`}
-            onClick={() => {
-              if (!confirmErase) return setConfirmErase(true);
-              eraseAll();
-              setConfirmErase(false);
-              toast('Everything erased');
-            }}
-          >
-            {confirmErase ? 'Tap again to erase everything' : 'Erase all data'}
-          </button>
-        </div>
-      </section>
-    </Sheet>
+function DataSection({ s }) {
+  const [confirmErase, setConfirmErase] = useState(false);
+  return (
+    <section className="set-sec">
+      <h3>Data</h3>
+      <div className="btn-row">
+        {s.sample && (
+          <button className="btn ghost" onClick={() => { clearSample(); toast('Sample data cleared'); }}>Clear sample data</button>
+        )}
+        <button
+          className={`btn ${confirmErase ? 'danger' : 'ghost'}`}
+          onClick={() => {
+            if (!confirmErase) return setConfirmErase(true);
+            eraseAll();
+            setConfirmErase(false);
+            toast('Everything erased');
+          }}
+        >
+          {confirmErase ? 'Tap again to erase everything' : 'Erase all data'}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -171,7 +227,7 @@ function SavedTo() {
   return st.email ? (
     <p className="muted small saved-to">Saved to your account ({st.email}), so it shows on every device you sign in on.</p>
   ) : (
-    <p className="err saved-to">You’re not signed in, so this is only saved on this device. Sign in at the top of Settings to keep it on every device.</p>
+    <p className="err saved-to">You’re not signed in, so this is only saved on this device. Sign in from the main Settings page to keep it on every device.</p>
   );
 }
 
@@ -325,13 +381,12 @@ function NotifySection({ signedIn }) {
 
   return (
     <section className="set-sec">
-      <h3>Notifications</h3>
       {state === 'install' && (
         <p className="muted small">On iPhone, notifications only work from the Home Screen app. In Safari, tap <b>Share → Add to Home Screen</b>, open lifestyle+ from there, then come back here.</p>
       )}
       {state === 'unsupported' && <p className="muted small">This browser can’t receive notifications.</p>}
       {state === 'blocked' && <p className="muted small">Notifications are blocked for lifestyle+. Turn them on in iPhone <b>Settings → Notifications → lifestyle+</b>, then reopen the app.</p>}
-      {(state === 'off' || state === 'on') && !signedIn && <p className="muted small">Sign in above first, so reminders can reach this phone.</p>}
+      {(state === 'off' || state === 'on') && !signedIn && <p className="muted small">Sign in on the main Settings page first, so reminders can reach this phone.</p>}
       {(state === 'off' || state === 'on') && signedIn && (
         <div className="btn-row" style={{ marginTop: 0 }}>
           {state === 'off' ? (
@@ -348,42 +403,42 @@ function NotifySection({ signedIn }) {
 
       <div className="toggles">
         <label className="toggle">
-          <input type="checkbox" checked={n.blocks} onChange={(e) => setN({ blocks: e.target.checked })} />
+          <input type="checkbox" role="switch" checked={n.blocks} onChange={(e) => setN({ blocks: e.target.checked })} />
           <span>Before each time block</span>
           <select className="input" value={n.lead} disabled={!n.blocks} onChange={(e) => setN({ lead: +e.target.value })} aria-label="How long before a block">
             {[0, 5, 10, 15].map((m) => <option key={m} value={m}>{m ? `${m} min before` : 'When it starts'}</option>)}
           </select>
         </label>
         <label className="toggle">
-          <input type="checkbox" checked={n.morning} onChange={(e) => setN({ morning: e.target.checked })} />
+          <input type="checkbox" role="switch" checked={n.morning} onChange={(e) => setN({ morning: e.target.checked })} />
           <span>Morning: homework due today</span>
           <select className="input" value={n.morningAt} disabled={!n.morning} onChange={(e) => setN({ morningAt: +e.target.value })} aria-label="Due-today reminder time">
             {timeOptions(5, 11).map((m) => <option key={m} value={m}>{minToLabel(m)}</option>)}
           </select>
         </label>
         <label className="toggle">
-          <input type="checkbox" checked={n.school} onChange={(e) => setN({ school: e.target.checked })} />
+          <input type="checkbox" role="switch" checked={n.school} onChange={(e) => setN({ school: e.target.checked })} />
           <span>Evening heads-up for homework due tomorrow and tests</span>
           <select className="input" value={n.schoolAt} disabled={!n.school} onChange={(e) => setN({ schoolAt: +e.target.value })} aria-label="School reminder time">
             {timeOptions(16, 22).map((m) => <option key={m} value={m}>{minToLabel(m)}</option>)}
           </select>
         </label>
         <label className="toggle">
-          <input type="checkbox" checked={n.shutdown} onChange={(e) => setN({ shutdown: e.target.checked })} />
+          <input type="checkbox" role="switch" checked={n.shutdown} onChange={(e) => setN({ shutdown: e.target.checked })} />
           <span>Shutdown reminder at night</span>
           <select className="input" value={n.shutdownAt} disabled={!n.shutdown} onChange={(e) => setN({ shutdownAt: +e.target.value })} aria-label="Shutdown reminder time">
             {timeOptions(17, 23).map((m) => <option key={m} value={m}>{minToLabel(m)}</option>)}
           </select>
         </label>
         <label className="toggle">
-          <input type="checkbox" checked={n.habits} onChange={(e) => setN({ habits: e.target.checked })} />
+          <input type="checkbox" role="switch" checked={n.habits} onChange={(e) => setN({ habits: e.target.checked })} />
           <span>Evening nudge for habits still open</span>
           <select className="input" value={n.habitsAt} disabled={!n.habits} onChange={(e) => setN({ habitsAt: +e.target.value })} aria-label="Habits reminder time">
             {timeOptions(17, 23).map((m) => <option key={m} value={m}>{minToLabel(m)}</option>)}
           </select>
         </label>
         <label className="toggle">
-          <input type="checkbox" checked={n.journal} onChange={(e) => setN({ journal: e.target.checked })} />
+          <input type="checkbox" role="switch" checked={n.journal} onChange={(e) => setN({ journal: e.target.checked })} />
           <span>Journal reminder if today’s entry is empty</span>
           <select className="input" value={n.journalAt} disabled={!n.journal} onChange={(e) => setN({ journalAt: +e.target.value })} aria-label="Journal reminder time">
             {timeOptions(19, 23).map((m) => <option key={m} value={m}>{minToLabel(m)}</option>)}
@@ -479,7 +534,7 @@ function ShootSection({ signedIn }) {
       ) : (
         <>
           <label className="toggle">
-            <input type="checkbox" checked={shootToStack !== false} onChange={(e) => saveSettings({ shootToStack: e.target.checked })} />
+            <input type="checkbox" role="switch" checked={shootToStack !== false} onChange={(e) => saveSettings({ shootToStack: e.target.checked })} />
             <span>Add each shoot’s steps to my backlog, one step at a time (finishing one checks it off in shoot+)</span>
           </label>
           <p className="muted small">
@@ -564,7 +619,7 @@ function CanvasSection() {
 
       {c && (
         <label className="toggle">
-          <input type="checkbox" checked={canvasToStack !== false} onChange={(e) => saveSettings({ canvasToStack: e.target.checked })} />
+          <input type="checkbox" role="switch" checked={canvasToStack !== false} onChange={(e) => saveSettings({ canvasToStack: e.target.checked })} />
           <span>Add homework and tests due in the next 2 weeks to my backlog (finishing one checks it off here too)</span>
         </label>
       )}
@@ -583,21 +638,6 @@ function CanvasSection() {
         </ol>
       )}
       {help && <p className="muted small">Anyone with this link can see your due dates, so keep it private. Items named exam, midterm, final, test or quiz are marked as tests.</p>}
-    </section>
-  );
-}
-
-function LookSection() {
-  const [open, setOpen] = useState(false);
-  const { look } = useSettings();
-  return (
-    <section className="set-sec">
-      <h3>Look</h3>
-      <button className="cus-open" onClick={() => setOpen(true)}>
-        <span><b>Customize</b><small>{LOOKS.find((l) => l.id === look)?.name} look, colors, fonts, spacing and home cards</small></span>
-        <Icon name="right" />
-      </button>
-      {open && <CustomizeSheet onClose={() => setOpen(false)} />}
     </section>
   );
 }
@@ -643,7 +683,7 @@ function HealthSection({ signedIn }) {
     <section className="set-sec">
       <h3>Apple Health</h3>
       {!signedIn ? (
-        <p className="muted small">Sign in above first. Health data is saved to your account, then shows up on every device.</p>
+        <p className="muted small">Sign in on the main Settings page first. Health data is saved to your account, then shows up on every device.</p>
       ) : (
         <>
           <p className="muted small">
@@ -801,7 +841,7 @@ function SiriSection({ signedIn }) {
     <section className="set-sec">
       <h3>Siri</h3>
       {!signedIn ? (
-        <p className="muted small">Sign in above first. Siri adds to your account, then it shows up here.</p>
+        <p className="muted small">Sign in on the main Settings page first. Siri adds to your account, then it shows up here.</p>
       ) : (
         <>
           <p className="muted small">

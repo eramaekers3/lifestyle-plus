@@ -503,7 +503,7 @@ function SubSheet({ s, f, onTxn, onClose }) {
       </div>
       {s.dir === 'out' && (
         <label className="toggle" style={{ marginTop: 12 }}>
-          <input type="checkbox" checked={s.counted} onChange={(e) => (setCounted(s, e.target.checked), toast(e.target.checked ? 'Counted in the subscription total' : 'Left out of the subscription total'))} />
+          <input type="checkbox" role="switch" checked={s.counted} onChange={(e) => (setCounted(s, e.target.checked), toast(e.target.checked ? 'Counted in the subscription total' : 'Left out of the subscription total'))} />
           <span>Count in subscription total</span>
         </label>
       )}
@@ -667,7 +667,7 @@ function TxnSheet({ t, onClose, onSub }) {
         ))}
       </div>
       <label className="toggle" style={{ marginTop: 12 }}>
-        <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
+        <input type="checkbox" role="switch" checked={all} onChange={(e) => setAll(e.target.checked)} />
         <span>Do this for every transaction from {merchantOf(t)}</span>
       </label>
       {(t.overridden || t.ruled) && (

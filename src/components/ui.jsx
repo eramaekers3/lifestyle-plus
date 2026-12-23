@@ -44,6 +44,7 @@ const paths = {
   check: <path d="m5.5 12.5 4 4 9-9.5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   up: <path d="M12 18V6M6.5 11.5 12 6l5.5 5.5" />,
+  link: <><path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L11.8 6.5" /><path d="M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.3-1.3" /></>,
   back: <path d="M9 7 4.5 11.5 9 16M5 11.5h9.5a5 5 0 0 1 0 10H12" />,
   out: <><path d="M14 4.5h5.5V10M19.5 4.5 11 13" /><path d="M17 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4" /></>,
   school: <><path d="m2.5 9 9.5-4.5L21.5 9 12 13.5 2.5 9Z" /><path d="M6.5 11v4.5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3V11M21.5 9v5" /></>,
@@ -143,7 +144,8 @@ function useVisibleArea() {
 // How many sheets are open; the page stays held until the last one closes.
 let openSheets = 0;
 
-export function Sheet({ title, onClose, children, top = false }) {
+/** onBack: for a page inside a sheet. Shows a back button where the close button goes. */
+export function Sheet({ title, onClose, onBack, children, top = false }) {
   const area = useVisibleArea();
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -179,10 +181,10 @@ export function Sheet({ title, onClose, children, top = false }) {
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={sheetRef}>
         <div className="grab-bar" aria-hidden="true" />
         <div className="sheet-head">
-          <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
-            <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>×</span>
+          <button className="icon-btn" onClick={onBack || onClose} aria-label={onBack ? 'Back' : 'Close'}>
+            {onBack ? <Icon name="left" /> : <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>×</span>}
           </button>
+          <h2>{title}</h2>
         </div>
         {children}
       </div>

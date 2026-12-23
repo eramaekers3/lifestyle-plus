@@ -23,7 +23,7 @@ export default function StackView() {
     <>
       <header className="page-head">
         <h1>Stack</h1>
-        <p>Work only on what’s in Now. When a slot opens, pull the next task from the backlog.</p>
+        {!active.length && !backlog.length && <p>Work only on what’s in Now. When a slot opens, pull the next task from the backlog.</p>}
       </header>
 
       <CardStack
@@ -57,7 +57,7 @@ export default function StackView() {
                   <span className="title-line"><PriorityBadge t={t} />{t.title}</span>
                   <TaskMeta t={t} />
                 </button>
-                <button className="mini sun" disabled={!room} onClick={() => pullTask(t)}>
+                <button className="mini" disabled={!room} onClick={() => pullTask(t)}>
                   Pull
                 </button>
                 {grip}

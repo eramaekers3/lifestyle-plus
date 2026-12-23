@@ -288,7 +288,7 @@ export default function HabitsView() {
         <h1>Habits</h1>
         <p>
           {totalDone
-            ? `${totalDone.toLocaleString()} check-ins since ${fmt(since, { month: 'short', year: 'numeric' })}. Tap a habit for its full history.`
+            ? `${totalDone.toLocaleString()} check-ins since ${fmt(since, { month: 'short', year: 'numeric' })}`
             : 'The last two weeks. Tap any day to fix it.'}
         </p>
       </header>

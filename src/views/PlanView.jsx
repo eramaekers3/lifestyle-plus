@@ -38,9 +38,7 @@ export default function PlanView() {
           <button className="icon-btn" onClick={() => step(-1)} aria-label="Previous day">
             <Icon name="left" />
           </button>
-          <button className="mini today-btn" onClick={goToday} disabled={atToday}>
-            Today
-          </button>
+          {!atToday && <button className="mini today-btn" onClick={goToday}>Today</button>}
           <button className="icon-btn" onClick={() => step(1)} aria-label="Next day">
             <Icon name="right" />
           </button>

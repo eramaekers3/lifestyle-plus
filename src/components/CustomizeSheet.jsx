@@ -3,11 +3,11 @@ import { saveSettings, useSettings } from '../store.js';
 import { ACCENTS, BACKDROPS, CORNERS, FONTS, LOOKS, MODES, SPACINGS, fontById, loadAllFonts } from '../lib/theme.js';
 import { DEFAULT_HEART, HEART_COLORS } from '../lib/logo.js';
 import { DAY_CARDS } from '../lib/homeCards.js';
-import { ArrangeList } from './CardStack.jsx';
-import { HeartMark, Sheet } from './ui.jsx';
+import { ArrangeList, Switch } from './CardStack.jsx';
+import { HeartMark } from './ui.jsx';
 
-/** Everything about how the app looks, in one place. Changes show right away behind the sheet. */
-export default function CustomizeSheet({ onClose }) {
+/** Settings → Look: everything about how the app looks. Changes show right away behind the sheet. */
+export default function CustomizePage() {
   const s = useSettings();
   useEffect(loadAllFonts, []);
   const look = LOOKS.find((l) => l.id === s.look) || LOOKS[0];
@@ -24,9 +24,9 @@ export default function CustomizeSheet({ onClose }) {
   );
 
   return (
-    <Sheet title="Customize" onClose={onClose}>
+    <>
       <section className="set-sec">
-        <h3>Look</h3>
+        <h3>Style</h3>
         <div className="look-list" role="group" aria-label="Look">
           {LOOKS.map((l) => (
             <button key={l.id} className={`look-opt lo-${l.id}`} aria-pressed={look.id === l.id} onClick={() => saveSettings({ look: l.id })}>
@@ -88,13 +88,17 @@ export default function CustomizeSheet({ onClose }) {
         <h3>Home cards</h3>
         <p className="muted small">Drag to reorder. Half cards sit side by side. A card stays hidden until it has something to show.</p>
         <ArrangeList page="day" cards={DAY_CARDS} />
+        <div className="cus-row">
+          <span>Flip clock at the top of Plan</span>
+          <Switch on={!!s.flipClock} label="Flip clock at the top of Plan" onChange={(v) => saveSettings({ flipClock: v })} />
+        </div>
       </section>
 
       <section className="set-sec">
         <h3>Logo and app icon heart</h3>
         <HeartColor />
       </section>
-    </Sheet>
+    </>
   );
 }
 

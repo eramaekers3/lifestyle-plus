@@ -23,7 +23,7 @@ export async function userFor(db, token) {
 }
 
 /**
- * The user for a lifestyle+ key (made in Settings → Apple Health; also used by the Siri Shortcut).
+ * The user for a lifestyle+ key (made in Settings → Connections → Apple Health; also used by the Siri Shortcut).
  * Only a hash of each key is stored. Returns { userId, tokenHash } or { error }.
  */
 export async function userForKey(db, token) {
@@ -31,7 +31,7 @@ export async function userForKey(db, token) {
   const tokenHash = createHash('sha256').update(token).digest('hex');
   const { data, error } = await db.from('health_tokens').select('user_id').eq('token_hash', tokenHash).maybeSingle();
   if (error) return { error: 'Couldn’t check the key. Is the health_tokens table set up?' };
-  if (!data) return { error: 'That key isn’t valid. Make a new one in lifestyle+ Settings → Apple Health.' };
+  if (!data) return { error: 'That key isn’t valid. Make a new one in lifestyle+ Settings → Connections → Apple Health.' };
   return { userId: data.user_id, tokenHash };
 }
 

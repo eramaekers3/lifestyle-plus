@@ -20,11 +20,13 @@ import { cheer } from '../lib/game.js';
 
 export default function ListsView() {
   const { grocery, packing } = useLists();
+  const items = useItems(grocery && grocery.id);
+  const empty = !items.all.length && !packing.length;
   return (
     <>
       <header className="page-head">
         <h1>Lists</h1>
-        <p>A grocery list you add to all week, and packing lists you can reuse trip after trip.</p>
+        {empty && <p>A grocery list you add to all week, and packing lists you can reuse trip after trip.</p>}
       </header>
       <CardStack
         page="lists"

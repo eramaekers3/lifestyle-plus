@@ -28,7 +28,7 @@ export default function JournalView() {
         <h1>Journal</h1>
         <p>
           {entries.length
-            ? `${plural(entries.length, 'day')} written${streak > 1 ? ` · ${streak} days in a row` : ''}. Tap any past day to read it again.`
+            ? `${plural(entries.length, 'day')} written${streak > 1 ? ` · ${streak} days in a row` : ''}`
             : 'Write down what mattered today and rate how it went. The patterns show up after a week or two.'}
         </p>
       </header>
@@ -47,7 +47,7 @@ export default function JournalView() {
                     <button className="icon-btn sm" onClick={() => setDate((d) => addDays(d, -1))} aria-label="Previous day">
                       <Icon name="left" size={16} />
                     </button>
-                    <button className="mini" onClick={() => setDate(today)} disabled={date === today}>Today</button>
+                    {date !== today && <button className="mini" onClick={() => setDate(today)}>Today</button>}
                     <button className="icon-btn sm" onClick={() => setDate((d) => addDays(d, 1))} disabled={date >= today} aria-label="Next day">
                       <Icon name="right" size={16} />
                     </button>

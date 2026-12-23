@@ -73,8 +73,8 @@ export default function DayView({ date }) {
           <button className="mini add-blk" onClick={() => setAutoPlan(true)} disabled={date < todayISO()}>
             Auto-plan
           </button>
-          <button className="mini sun add-blk" onClick={newBlock}>
-            <Icon name="plus" size={14} /> Block
+          <button className="mini add-blk" onClick={newBlock} aria-label="Add a block">
+            <Icon name="plus" size={14} /> <span className="wide-only">Block</span>
           </button>
         </div>
         {cal.allDay.length > 0 && (
@@ -120,7 +120,7 @@ export default function DayView({ date }) {
             <span>{fmt(date, { month: 'long', day: 'numeric' })}</span>
           </h1>
         </div>
-        {isToday && <FlipClock />}
+        {isToday && settings.flipClock && <FlipClock />}
       </header>
 
       {deepMode ? (

@@ -343,7 +343,7 @@ function EntrySheet({ id, onClose }) {
       )}
 
       <label className="toggle wt-buddy-toggle">
-        <input type="checkbox" checked={!!item.withLaighla} onChange={(e) => { haptic('tick'); saveWatch(id, { withLaighla: e.target.checked }); }} />
+        <input type="checkbox" role="switch" checked={!!item.withLaighla} onChange={(e) => { haptic('tick'); saveWatch(id, { withLaighla: e.target.checked }); }} />
         <span>Watched with {WATCH_BUDDY}</span>
       </label>
 
