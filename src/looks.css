@@ -89,6 +89,7 @@
 .mc-val { font: var(--display-weight) calc(32px * var(--display-scale, 1))/1 var(--display); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mc-val small { margin-left: 6px; font: 500 13px var(--body); letter-spacing: 0; color: var(--muted); }
 .mc-note { font-size: 13px; line-height: 1.3; color: var(--muted); }
+.mc-note.one { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .mc-bar { display: block; height: 7px; margin-top: auto; border-radius: 9px; background: var(--track, var(--raised)); overflow: hidden; }
 .mc-bar i { display: block; height: 100%; border-radius: 9px; background: var(--sun); }
 

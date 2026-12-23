@@ -242,7 +242,7 @@ function WeekSpend({ date, half }) {
         <button className="card mini-card" onClick={() => setOpen('all')}>
           <span className="mc-head">Spending<Icon name="money" size={19} /></span>
           <span className="mc-val">{money(spent)}</span>
-          {last > 0 && <span className="mc-note">{money(Math.abs(diff))} {diff <= 0 ? 'less' : 'more'} than last week</span>}
+          {last > 0 && <span className="mc-note one">{money(Math.abs(diff))} {diff <= 0 ? 'under' : 'over'} last week</span>}
           {last > 0 && <span className="mc-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (spent / last) * 100)}%` }} /></span>}
         </button>
         {open && <WeekPurchases f={f} start={from} today={today} pick={open} setPick={setOpen} onClose={() => setOpen(null)} />}
