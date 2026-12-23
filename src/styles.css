@@ -128,7 +128,7 @@ body { min-height: calc(100vh + 1px); min-height: calc(100lvh + 1px); }
 /* Paging (swipes, arrows, tab taps): the new page slides in from the side it came from. */
 /* Fills the rest of the screen, so the empty space under a short page swipes too. */
 .pager { display: flex; flex-direction: column; touch-action: pan-y pinch-zoom; }
-.app-pager { flex: 1 0 auto; padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); /* room for the tab bar and + button */ }
+.app-pager { flex: 1 0 auto; padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px)); /* room for the tab bar */ }
 .view.enter-next, .subview.enter-next { animation: pageFromRight 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .view.enter-prev, .subview.enter-prev { animation: pageFromLeft 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes pageFromRight { from { opacity: 0.35; transform: translateX(28%); } to { opacity: 1; transform: none; } }
@@ -156,18 +156,15 @@ body { min-height: calc(100vh + 1px); min-height: calc(100lvh + 1px); }
 .tab[aria-current='page'] .icon { color: var(--sun-t); animation: hop 0.38s var(--spring) both; }
 
 .fab {
-  position: fixed; z-index: 21;
-  right: max(18px, calc(env(safe-area-inset-right, 0px) + 14px));
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  width: 60px; height: 60px; border-radius: 20px; border: 0;
+  /* Sits at the end of the tab bar, so it never covers a button on the page. */
+  flex: none; align-self: center; width: 48px; height: 48px; margin-left: 2px; border-radius: 17px; border: 0;
   display: grid; place-items: center;
   background: var(--sun); color: var(--sun-ink);
-  box-shadow: 0 5px 0 var(--sun-edge), 0 14px 26px rgba(12, 15, 20, 0.45);
+  box-shadow: 0 3px 0 var(--sun-edge);
   transition: transform 0.12s var(--ease-out), box-shadow 0.12s var(--ease-out);
 }
 .fab .icon { stroke-width: 2.6; }
-.fab:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--sun-edge), 0 6px 14px rgba(12, 15, 20, 0.4); }
-@media (min-width: 900px) { .fab { right: calc(50% - 360px - 84px); } }
+.fab:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sun-edge); }
 
 /* ---------- Cards with grainy offset shadows ---------- */
 .card {
@@ -429,7 +426,7 @@ form.inline .num-in { flex: 0 1 92px; }
 .wo-pill {
   position: fixed; z-index: 21; left: max(16px, env(safe-area-inset-left, 0px));
   bottom: calc(104px + env(safe-area-inset-bottom, 0px));
-  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 120px); padding: 11px 16px 11px 13px;
+  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 32px); padding: 11px 16px 11px 13px;
   border: 1.5px solid var(--mint); border-radius: 999px; background: color-mix(in srgb, var(--mint) 18%, #1c1c1b); color: var(--ink);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4); font-size: 14px;
 }
@@ -675,7 +672,7 @@ form.inline .num-in { flex: 0 1 92px; }
 .blk:active { border-color: var(--ink); }
 .b-title, .b-time, .b-task { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .b-title { font-weight: 800; }
-.b-time { font-size: 11.5px; color: color-mix(in srgb, var(--ink) 72%, transparent); font-variant-numeric: tabular-nums; }
+.b-time { font-size: 11.5px; color: color-mix(in srgb, var(--ink) 86%, transparent); font-variant-numeric: tabular-nums; }
 .b-task { font-size: 12px; color: color-mix(in srgb, var(--ink) 80%, transparent); }
 .blk.short { flex-direction: row; align-items: center; gap: 8px; padding-block: 0; }
 .blk.tiny { border-radius: 6px; font-size: 11.5px; }
@@ -957,7 +954,7 @@ form.inline .num-in { flex: 0 1 92px; }
   aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--line); background: var(--raised);
   color: var(--muted); font-weight: 800; font-size: 13px; padding: 0;
 }
-.day-pick button[aria-pressed='true'] { background: var(--sun); border-color: var(--sun); color: var(--sun-ink); animation: hop 0.3s var(--spring) both; }
+.day-pick button[aria-pressed='true'] { background: var(--sun); border-color: var(--sun); color: var(--sun-ink); animation: chipPop 0.2s var(--ease-out) backwards; }
 .rc-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--raised); color: var(--sun-t); }
 .rc-meta { display: inline-flex; align-items: center; color: var(--sun-t); }
 .repeat-btn { display: inline-flex; align-items: center; gap: 6px; }
@@ -1018,7 +1015,7 @@ form.inline .num-in { flex: 0 1 92px; }
 .link-row { border: 0; background: none; padding: 0; text-align: left; color: var(--ink); }
 .stats { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .stats strong { color: var(--ink); font-variant-numeric: tabular-nums; }
-.days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
 .slide-check {
   --track: var(--raised); --c: var(--mint);
   position: relative; overflow: hidden; display: block; width: 100%; height: 52px; padding: 0;
@@ -1040,7 +1037,7 @@ form.inline .num-in { flex: 0 1 92px; }
   display: grid; place-items: center; background: var(--ink); color: #262624;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.3);
   transform: translateX(calc(var(--p) * (100cqw - 51px)));
-  transition: transform 0.28s var(--spring);
+  transition: transform 0.26s var(--ease-out);
 }
 .slide-check .knob .icon { stroke-width: 3; }
 .slide-check { container-type: inline-size; }
@@ -1056,7 +1053,7 @@ form.inline .num-in { flex: 0 1 92px; }
 .day {
   aspect-ratio: 1; max-width: 100%; padding: 0; display: grid; place-items: center;
   border: 1px solid var(--line); border-radius: 7px; background: var(--raised);
-  color: var(--dim); font-size: 10px; font-weight: 800;
+  color: var(--dim); font-size: 11.5px; font-weight: 800; line-height: 1;
 }
 .day.on { background: var(--mint); border-color: var(--mint); color: #12301d; animation: stamp 0.36s var(--ease-out); }
 .day.today { outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -1182,7 +1179,7 @@ form.inline .num-in { flex: 0 1 92px; }
   width: 36px; height: 36px; border-radius: 50%; padding: 0;
   border: 2px solid transparent; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
 }
-.swatch[aria-pressed='true'], .swatch-custom.on { border-color: var(--ink); outline: 3px solid var(--surface); outline-offset: -5px; animation: hop 0.32s var(--spring); }
+.swatch[aria-pressed='true'], .swatch-custom.on { border-color: var(--ink); outline: 3px solid var(--surface); outline-offset: -5px; animation: chipPop 0.2s var(--ease-out) backwards; }
 .swatch-custom { position: relative; overflow: hidden; background: conic-gradient(#ff8f7a, #ffcf5c, #7fdca0, #7cc4ff, #bba9ff, #ff86b8, #ff8f7a); }
 .swatch-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .font-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -1594,7 +1591,7 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
 .deep-pill {
   position: fixed; z-index: 21; left: max(16px, env(safe-area-inset-left, 0px));
   bottom: calc(104px + env(safe-area-inset-bottom, 0px));
-  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 120px); padding: 11px 16px 11px 13px;
+  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 32px); padding: 11px 16px 11px 13px;
   border: 1.5px solid var(--sun); border-radius: 999px; background: color-mix(in srgb, var(--sun) 16%, #0d0e12); color: var(--ink);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); font-size: 14px; text-decoration: none;
 }
@@ -1638,7 +1635,7 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
    Motion, part two. One language for the whole app, built on the same retro pieces:
    things land on their grainy shadows, springs overshoot a little, presses squish, and
    what's finished gets stamped. Durations: quick 0.08–0.2s, base 0.3–0.45s, entrances
-   cascade 45ms apart. Everything here is switched off by prefers-reduced-motion above.
+   cascade 20ms apart. Everything here is switched off by prefers-reduced-motion above.
    ===================================================================================== */
 :root {
   --spring-soft: cubic-bezier(0.22, 1.25, 0.36, 1); /* settles with a small overshoot */
@@ -1646,7 +1643,7 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
 }
 
 /* ---- Page entrance: the page's pieces cascade in, each card dropping onto its shadow ---- */
-.view > *, .view .fold, .subview > * { animation: riseIn 0.5s calc(var(--n, 0) * 45ms) var(--spring-soft) backwards; }
+.view > *, .view .fold, .subview > * { animation: riseIn 0.28s calc(min(var(--n, 0), 3) * 20ms) var(--ease-out) backwards; }
 .view > :nth-child(2), .view .fold:nth-child(2), .subview > :nth-child(2) { --n: 1; }
 .view > :nth-child(3), .view .fold:nth-child(3), .subview > :nth-child(3) { --n: 2; }
 .view > :nth-child(4), .view .fold:nth-child(4), .subview > :nth-child(4) { --n: 3; }
@@ -1655,25 +1652,25 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
 .view > :nth-child(7), .view .fold:nth-child(7), .subview > :nth-child(7) { --n: 6; }
 .view > :nth-child(n + 8), .view .fold:nth-child(n + 8), .subview > :nth-child(n + 8) { --n: 7; }
 .view .day-cards, .view .deep-dim { animation: none; }
-@keyframes riseIn { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } }
 /* The shadow only appears once its card has landed, sliding out from under it: a little lift.
    Waiting matters: while a card is still animating it's drawn as its own layer, and a shadow
    showing then would be painted over the card's background. Entrances use fill "backwards"
    so a finished animation lets go of the element and the shadow goes back underneath. */
-.card::before, .wx-chip::before { animation: shadowLand 0.4s calc(var(--n, 0) * 45ms + 0.5s) var(--spring-soft) backwards; }
+.card::before, .wx-chip::before { animation: shadowLand 0.2s calc(min(var(--n, 0), 3) * 20ms + 0.28s) var(--ease-out) backwards; }
 @keyframes shadowLand { from { transform: translate(0, 0); opacity: 0; } }
 
 /* Paging sideways: a touch of scale so it feels like a card being slid over, not a jump cut. */
-.view.enter-next, .subview.enter-next { animation: pageInRight 0.34s var(--spring-soft) backwards; }
-.view.enter-prev, .subview.enter-prev { animation: pageInLeft 0.34s var(--spring-soft) backwards; }
-.view.enter-next > *, .view.enter-prev > *, .subview.enter-next > *, .subview.enter-prev > * { animation-duration: 0.36s; }
-.view.enter-next .card::before, .view.enter-prev .card::before, .subview.enter-next .card::before, .subview.enter-prev .card::before { animation-delay: calc(var(--n, 0) * 45ms + 0.36s); }
-@keyframes pageInRight { from { opacity: 0.2; transform: translateX(24%) scale(0.97); } }
-@keyframes pageInLeft { from { opacity: 0.2; transform: translateX(-24%) scale(0.97); } }
+.view.enter-next, .subview.enter-next { animation: pageInRight 0.26s var(--ease-out) backwards; }
+.view.enter-prev, .subview.enter-prev { animation: pageInLeft 0.26s var(--ease-out) backwards; }
+.view.enter-next > *, .view.enter-prev > *, .subview.enter-next > *, .subview.enter-prev > * { animation-duration: 0.26s; }
+.view.enter-next .card::before, .view.enter-prev .card::before, .subview.enter-next .card::before, .subview.enter-prev .card::before { animation-delay: calc(min(var(--n, 0), 3) * 20ms + 0.26s); }
+@keyframes pageInRight { from { opacity: 0.2; transform: translateX(16%); } }
+@keyframes pageInLeft { from { opacity: 0.2; transform: translateX(-16%); } }
 
 /* ---- Presses: everything you tap squishes down fast and springs back ---- */
 .btn, .mini, .chip, .icon-btn, .seg button, .pull-btn, .rw-go, .dt-go, .coin-badge, .lvl-badge, .habit-chip, .fold-btn, .link-btn, .toast-action, .check {
-  transition: transform 0.38s var(--pop), box-shadow 0.15s var(--ease-out), background-color 0.2s, border-color 0.2s, color 0.2s;
+  transition: transform 0.22s var(--ease-out), box-shadow 0.15s var(--ease-out), background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 .mini:active:not(:disabled), .chip:active, .icon-btn:active, .seg button:active, .habit-chip:active, .fold-btn:active,
 .coin-badge:active, .lvl-badge:active, .link-btn:active, .toast-action:active { transform: scale(0.93); transition-duration: 0.08s; }
@@ -1681,8 +1678,8 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
 .check:active { transform: scale(0.86); transition-duration: 0.08s; }
 
 /* Picking a chip or a segment: a little pop instead of a plain swap. */
-.chip[aria-pressed='true'], .seg button[aria-pressed='true'] { animation: chipPop 0.4s var(--pop) backwards; }
-@keyframes chipPop { 0% { transform: scale(0.9); } 55% { transform: scale(1.06); } 100% { transform: none; } }
+.chip[aria-pressed='true'], .seg button[aria-pressed='true'] { animation: chipPop 0.2s var(--ease-out) backwards; }
+@keyframes chipPop { from { transform: scale(0.95); } }
 
 /* ---- Tab bar: the active pill grows into place and a dot lights under the label ---- */
 .tab { position: relative; isolation: isolate; transition: color 0.25s; }
@@ -1690,20 +1687,19 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
 .tab::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 18px;
   background: var(--raised); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 0 rgba(0, 0, 0, 0.35);
-  opacity: 0; transform: scale(0.55, 0.7); transition: transform 0.42s var(--pop), opacity 0.2s;
+  opacity: 0; transform: scale(0.8); transition: transform 0.26s var(--ease-out), opacity 0.2s;
 }
 .tab[aria-current='page']::before { opacity: 1; transform: none; }
 .tab::after {
   content: ''; position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%;
-  background: var(--sun); box-shadow: 0 0 6px var(--sun); transform: scale(0); transition: transform 0.4s 0.06s var(--pop);
+  background: var(--sun); box-shadow: 0 0 6px var(--sun); transform: scale(0); transition: transform 0.24s var(--ease-out);
 }
 .tab[aria-current='page']::after { transform: none; }
-.tab[aria-current='page'] .icon { animation: iconBounce 0.5s var(--pop) backwards; }
+.tab[aria-current='page'] .icon { animation: none; }
 .tab:active { transform: scale(0.92); transition: transform 0.08s; }
-@keyframes iconBounce { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-5px) scale(1.12, 0.9); } 60% { transform: translateY(1px) scale(0.95, 1.06); } 100% { transform: none; } }
 
 /* ---- The + button: the plus turns as you press, and springs back ---- */
-.fab .icon { transition: transform 0.45s var(--pop); }
+.fab .icon { transition: transform 0.26s var(--ease-out); }
 .fab:active .icon { transform: rotate(90deg) scale(0.85); transition-duration: 0.12s; }
 
 /* ---- Checking things off: stamp, ring burst, the tick draws itself ---- */
@@ -1737,7 +1733,7 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
 }
 
 /* ---- Folding cards: the chevron springs, and the card's contents rise back in when opened ---- */
-.fold-btn { transition: transform 0.45s var(--pop), color 0.2s; }
+.fold-btn { transition: transform 0.26s var(--ease-out), color 0.2s; }
 .fold:not(.folded) > .card .card-head ~ *, .fold:not(.folded) > .card > :not(.card-head):not(:has(.card-head)) {
   animation: foldOpen 0.36s var(--ease-out) backwards;
 }
@@ -1745,10 +1741,10 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
 
 /* ---- Sheets: spring up over a soft blur; contents cascade; they leave by dropping away ---- */
 .scrim { -webkit-backdrop-filter: blur(4px) saturate(0.85); backdrop-filter: blur(4px) saturate(0.85); animation: fade 0.28s var(--ease-out) both; }
-.sheet { animation: sheetSpring 0.55s var(--spring-soft) both; }
-@keyframes sheetSpring { from { transform: translateY(min(60%, 420px)) scale(0.97); opacity: 0.5; } }
-.sheet > :not(.grab-bar) { animation: stepIn 0.4s calc(0.08s + var(--n, 0) * 35ms) var(--ease-out) backwards; }
-.sheet .card::before { animation-delay: calc(var(--n, 0) * 35ms + 0.5s); }
+.sheet { animation: sheetSpring 0.42s cubic-bezier(0.32, 0.72, 0, 1) both; }
+@keyframes sheetSpring { from { transform: translateY(min(100%, 640px)); } }
+.sheet > :not(.grab-bar) { animation: stepIn 0.3s calc(0.04s + var(--n, 0) * 15ms) var(--ease-out) backwards; }
+.sheet .card::before { animation-delay: calc(var(--n, 0) * 15ms + 0.4s); }
 .sheet > :nth-child(3) { --n: 1; } .sheet > :nth-child(4) { --n: 2; } .sheet > :nth-child(5) { --n: 3; }
 .sheet > :nth-child(6) { --n: 4; } .sheet > :nth-child(7) { --n: 5; } .sheet > :nth-child(n + 8) { --n: 6; }
 .grab-bar { transition: width 0.3s var(--pop), background-color 0.2s; }
@@ -1758,9 +1754,9 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
 .motion-ghost.scrim { animation: none; }
 
 /* ---- Toasts: spring up from the bottom with a slight tilt ---- */
-.toast { animation: toastSpring 0.5s var(--spring-soft) both; }
+.toast { animation: toastSpring 0.32s var(--ease-out) both; }
 @keyframes toastSpring {
-  0% { opacity: 0; transform: translate(-50%, 24px) scale(0.85) rotate(-2deg); }
+  0% { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
   60% { opacity: 1; }
   100% { transform: translate(-50%, 0); }
 }
@@ -1787,7 +1783,7 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
 .dt-log {
   flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
   border: 1px solid color-mix(in srgb, #8f9cff 35%, var(--line)); background: none; color: #b3bcff;
-  transition: transform 0.38s var(--pop);
+  transition: transform 0.22s var(--ease-out);
 }
 .dt-log:active { transform: scale(0.9); transition-duration: 0.08s; }
 .rv-sum { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
@@ -1797,12 +1793,12 @@ body.deep-on .tabbar { background: var(--grain-dark), #0d0e12; }
 .rv-pt {
   height: 50px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--raised); color: var(--muted);
   font: var(--display-weight) 22px/1 var(--display); font-variant-numeric: tabular-nums;
-  transition: transform 0.38s var(--pop), background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition: transform 0.22s var(--ease-out), background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .rv-pt:active { transform: scale(0.9); transition-duration: 0.08s; }
 .rv-pt[aria-checked='true'] {
   border-color: var(--c); color: var(--ink); background: color-mix(in srgb, var(--c) 26%, var(--raised));
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 45%, #000); animation: chipPop 0.4s var(--pop) backwards;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 45%, #000); animation: chipPop 0.2s var(--ease-out) backwards;
 }
 .rv-word { margin: 7px 0 0; text-align: center; font-weight: 800; font-size: 14px; color: var(--c); transition: color 0.2s; }
 .rv-note { margin-top: 16px; }
@@ -1841,13 +1837,13 @@ textarea.jr-edit { flex: 1; resize: none; }
 .jr-scale button {
   height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted);
   font: var(--display-weight) 20px/1 var(--display); font-variant-numeric: tabular-nums;
-  transition: transform 0.38s var(--pop), background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition: transform 0.22s var(--ease-out), background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .jr-scale button:active { transform: scale(0.9); transition-duration: 0.08s; }
 .jr-scale button.fill { border-color: color-mix(in srgb, var(--c) 45%, var(--line)); background: color-mix(in srgb, var(--c) 12%, var(--surface)); color: var(--ink); }
 .jr-scale button.on {
   border-color: var(--c); background: color-mix(in srgb, var(--c) 32%, var(--surface)); color: var(--ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 45%, #000); animation: chipPop 0.4s var(--pop) backwards;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 45%, #000); animation: chipPop 0.2s var(--ease-out) backwards;
 }
 .jr-ends { display: flex; justify-content: space-between; margin-top: 5px; font-size: 11.5px; font-weight: 700; color: var(--dim); }
 .jr-note-btn { padding-top: 6px; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
@@ -1860,7 +1856,7 @@ textarea.jr-note { margin-top: 8px; resize: none; min-height: 58px; background: 
 .jr-tile {
   display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 6px; text-align: left;
   padding: 10px 11px 8px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--raised); color: var(--ink);
-  transition: transform 0.38s var(--pop), border-color 0.2s, background-color 0.2s;
+  transition: transform 0.22s var(--ease-out), border-color 0.2s, background-color 0.2s;
 }
 .jr-tile:active { transform: scale(0.95); transition-duration: 0.08s; }
 .jr-tile.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--raised)); }
@@ -2125,7 +2121,7 @@ button.link { border: 0; background: none; padding: 0; margin: 0; text-decoratio
 .notices {
   position: fixed; z-index: 19; left: max(12px, calc(env(safe-area-inset-left, 0px) + 12px));
   bottom: calc(100px + env(safe-area-inset-bottom, 0px));
-  max-width: calc(100% - 110px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  max-width: calc(100% - 24px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
 }
 @media (min-width: 900px) { .notices { left: calc(50% - 360px); } }
 .notice {
@@ -2142,7 +2138,7 @@ button.link { border: 0; background: none; padding: 0; margin: 0; text-decoratio
 .notice a b { font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .notice button { border: 0; background: none; color: var(--dim); font-size: 18px; line-height: 1; padding: 6px 11px 7px 6px; }
 @keyframes noticeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.notice { animation: noticeIn 0.4s var(--spring-soft) both; }
+.notice { animation: noticeIn 0.3s var(--ease-out) both; }
 
 /* ---------- Level, tucked into the Rewards page ---------- */
 .coin-lvl { margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -2190,7 +2186,24 @@ body { overflow-x: clip; }
 /* In the home-screen app (.home-screen, set in lib/viewport.js), the menu and everything else that stays put is placed on .app (exactly one
    screen tall, and never scrolled) instead of using position: fixed. iPhone can leave its fixed
    layer shifted up after the keyboard closes, which stranded the menu mid-screen. */
-.home-screen .app > :is(.tabbar, .fab, .toast, .clock-shade, .deep-pill, .notices, .rest-bar) { position: absolute !important; }
+.home-screen .app > :is(.tabbar, .toast, .clock-shade, .deep-pill, .notices, .rest-bar) { position: absolute !important; }
 .home-screen body::before, .home-screen body::after { position: absolute !important; inset: 0 0 auto !important; height: 100vh; height: 100lvh; }
 /* While the keyboard is up the menu stays out of the way, rather than riding up on top of it. */
-.kb-open .app > :is(.tabbar, .fab, .deep-pill, .notices, .rest-bar) { visibility: hidden; }
+.kb-open .app > :is(.tabbar, .deep-pill, .notices, .rest-bar) { visibility: hidden; }
+
+/* ---------- Swiping between pages (lib/swipe.js) ---------- */
+.pager { position: relative; }
+/* A page you swiped to arrives with your finger, so it skips its own entrance. */
+[data-swiped], [data-swiped] > *, [data-swiped] .fold, [data-swiped] .subview, [data-swiped] .subview > *, [data-swiped] .card::before, [data-swiped] .wx-chip::before { animation: none !important; }
+/* The copy of the page that's leaving. Anything already checked stays drawn. */
+.page-ghost { position: absolute !important; left: 0; margin: 0; pointer-events: none; }
+.page-ghost * { animation-delay: -10s !important; transition: none !important; }
+
+/* ---------- Bigger tap areas around small controls (they look the same) ---------- */
+.day, .grip, .task-open { position: relative; }
+.check::before, .grip::before, .fold-btn::before, .day::before, .task-open::before { content: ''; position: absolute; inset: -8px; }
+.check::before { inset: -10px; }
+.grip::before, .fold-btn::before { inset: -6px; }
+.day::before { inset: -12px -1px; }
+.task-open::before { inset: -11px 0; }
+.arrange-btn { min-height: 44px; }

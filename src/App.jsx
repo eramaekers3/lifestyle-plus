@@ -118,7 +118,7 @@ export default function App() {
   const [settling, setSettling] = useState(true);
   useEffect(() => {
     setSettling(true);
-    const t = setTimeout(() => setSettling(false), 700);
+    const t = setTimeout(() => setSettling(false), 450);
     return () => clearTimeout(t);
   }, [tab]);
 
@@ -186,10 +186,6 @@ export default function App() {
       </div>
       </div>
 
-      <button className="fab" onClick={() => setCapture(true)} aria-label="Capture a task">
-        <Icon name="plus" size={28} />
-      </button>
-
       <nav className="tabbar" aria-label="Sections">
         {TABS.map((t) => (
           <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)} aria-label={t.label}>
@@ -197,6 +193,9 @@ export default function App() {
             <span className="tab-l">{t.label}</span>
           </button>
         ))}
+        <button className="fab" onClick={() => setCapture(true)} aria-label="Capture a task">
+          <Icon name="plus" size={26} />
+        </button>
       </nav>
 
       {capture && <CaptureSheet onClose={() => setCapture(false)} />}

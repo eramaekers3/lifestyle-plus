@@ -33,15 +33,19 @@ export function ghostOut(node, parts) {
 
 /** How a sheet leaves: the panel drops away with a little lean, the backdrop fades. */
 export function sheetOut(scrim) {
+  if (!scrim) return;
+  const now = getComputedStyle(scrim).backgroundColor || 'rgba(14, 17, 22, 0.55)';
+  // Pulled down by hand: it's already off the screen, so only the last of the blur is left to clear.
+  const pulled = !!(scrim.querySelector('.sheet') || scrim).style.transform;
   ghostOut(scrim, [
     // Only the backdrop fades; the panel stays solid while it drops, so nothing ghosts over the page.
     [
       null,
       [
-        { backgroundColor: 'rgba(14, 17, 22, 0.55)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' },
-        { backgroundColor: 'rgba(14, 17, 22, 0)', backdropFilter: 'blur(0px)', WebkitBackdropFilter: 'blur(0px)' },
+        { backgroundColor: now, backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' },
+        { backgroundColor: 'transparent', backdropFilter: 'blur(0px)', WebkitBackdropFilter: 'blur(0px)' },
       ],
-      { duration: 280, easing: 'ease-out' },
+      { duration: pulled ? 140 : 280, easing: 'ease-out' },
     ],
     [
       '.sheet',

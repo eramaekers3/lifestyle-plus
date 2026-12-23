@@ -4,6 +4,7 @@ import { setSchoolDone } from '../lib/canvas.js';
 import { toast } from '../lib/toast.js';
 import { Icon } from './ui.jsx';
 import { haptic } from '../lib/haptics.js';
+import { project, tracker } from '../lib/spring.js';
 
 const dueLabel = (i, showDay) => {
   const day = showDay ? (['Today', 'Tomorrow', 'Yesterday'].includes(relDay(i.date)) ? relDay(i.date) : fmt(i.date, { weekday: 'short' })) : '';
@@ -56,13 +57,15 @@ function SchoolRow({ i, showDay, today }) {
   const down = (e) => {
     if (leaving || (e.button !== undefined && e.button !== 0)) return;
     if (e.target.closest('a')) return; // the Open in Canvas link
-    g.current = { x: e.clientX, y: e.clientY, w: ref.current.offsetWidth, swiping: false, dx: 0, id: e.pointerId };
+    g.current = { x: e.clientX, y: e.clientY, w: ref.current.offsetWidth, swiping: false, dx: 0, id: e.pointerId, finger: tracker() };
+    g.current.finger.add(e.clientX);
   };
   const move = (e) => {
     const s = g.current;
     if (!s) return;
     const mx = e.clientX - s.x;
     const my = e.clientY - s.y;
+    s.finger.add(e.clientX);
     if (!s.swiping) {
       if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) return (g.current = null); // scrolling, not swiping
       if (Math.abs(mx) < 10) return;
@@ -76,7 +79,9 @@ function SchoolRow({ i, showDay, today }) {
     const s = g.current;
     g.current = null;
     if (!s || !s.swiping) return;
-    if (Math.abs(s.dx) > s.w * SWIPE_AT) commit(!i.done, Math.sign(s.dx));
+    // A quick flick counts even if it's short; swiping back before letting go doesn't.
+    const dir = Math.sign(s.dx);
+    if (Math.abs(s.dx) > 16 && dir * project(s.dx, s.finger.speed()) > s.w * SWIPE_AT) commit(!i.done, Math.sign(s.dx));
     else setDx(0);
     ref.current.dataset.swiped = '1'; // swallow the click that follows a swipe
     setTimeout(() => ref.current && delete ref.current.dataset.swiped, 0);

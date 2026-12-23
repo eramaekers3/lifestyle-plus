@@ -7,6 +7,7 @@ import { toast } from '../lib/toast.js';
 import HabitHistorySheet from '../components/HabitHistorySheet.jsx';
 import CardStack from '../components/CardStack.jsx';
 import { haptic } from '../lib/haptics.js';
+import { project, tracker } from '../lib/spring.js';
 import { toggleHabitFx } from '../lib/game.js';
 import JournalView from './JournalView.jsx';
 import WatchView from './WatchView.jsx';
@@ -37,12 +38,14 @@ function SlideCheck({ h, code, onToggle }) {
   const down = (e) => {
     if (e.button !== undefined && e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { startX: e.clientX, startPos: on ? 1 : 0, moved: false };
+    drag.current = { startX: e.clientX, startPos: on ? 1 : 0, moved: false, finger: tracker() };
+    drag.current.finger.add(e.clientX);
   };
   const move = (e) => {
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.startX;
+    d.finger.add(e.clientX);
     if (Math.abs(dx) > 6) d.moved = true;
     if (d.moved) setPos(Math.max(0, Math.min(1, d.startPos + dx / span())));
   };
@@ -50,7 +53,7 @@ function SlideCheck({ h, code, onToggle }) {
     const d = drag.current;
     drag.current = null;
     if (!d) return;
-    const end = d.moved ? (pos ?? d.startPos) >= 0.5 : !on; // a tap flips it
+    const end = d.moved ? project((pos ?? d.startPos) * span(), d.finger.speed()) >= span() * 0.5 : !on; // a flick counts; a tap flips it
     setPos(null);
     if (end !== on) {
       onToggle(trackRef.current);
