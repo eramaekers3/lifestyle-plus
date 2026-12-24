@@ -2,6 +2,7 @@ import UIKit
 import UserNotifications
 
 /// Notifications: ones the phone sets for itself (timers, turns) and permission for ones the server sends.
+@MainActor
 enum Notices {
     private static var tokenWaiters: [CheckedContinuation<String, Error>] = []
 

@@ -8,7 +8,7 @@ enum AppConfig {
 }
 
 enum Features {
-    static func install(on web: Web) {
+    @MainActor static func install(on web: Web) {
         Location.shared.install(on: web) // for the weather
         Health.install(on: web)
         // The page makes this phone its own key once you're signed in (src/lib/native.js).
@@ -20,5 +20,5 @@ enum Features {
         }
         web.on("key.clear") { _ in PhoneKey.value = nil; return nil }
     }
-    static func becameActive() { Task { await Health.syncIfDue() } }
+    @MainActor static func becameActive() { Task { await Health.syncIfDue() } }
 }

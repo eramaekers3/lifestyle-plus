@@ -3,7 +3,7 @@ import Foundation
 
 /// Timers on the Lock Screen and in the Dynamic Island. The page says what's running; one per kind.
 enum TimerActivities {
-    static func install(on web: Web) {
+    @MainActor static func install(on web: Web) {
         web.on("timer.set") { args in
             guard let kind = args["kind"] as? String, let started = args["startedAt"] as? Double else { return nil }
             let end = (args["endsAt"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }

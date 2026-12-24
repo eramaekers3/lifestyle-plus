@@ -21,7 +21,7 @@ enum Health {
         set { UserDefaults.standard.set(newValue, forKey: sentKey) }
     }
 
-    static func install(on web: Web) {
+    @MainActor static func install(on web: Web) {
         web.on("health.state") { _ in state() }
         web.on("health.connect") { _ in
             guard HKHealthStore.isHealthDataAvailable() else { throw BridgeError("Apple Health isn’t available here.") }
