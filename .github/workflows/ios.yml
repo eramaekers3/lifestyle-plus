@@ -16,10 +16,12 @@ concurrency:
 
 jobs:
   check:
-    runs-on: macos-26
+    runs-on: macos-15 # shorter waits than macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Use the newest Xcode here
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
       - run: brew install xcodegen
       - name: Make the project
         working-directory: ios
@@ -42,6 +44,9 @@ jobs:
           sleep 25
           xcrun simctl io "$id" screenshot build/screen.png
           xcrun simctl spawn "$id" launchctl list | grep -q "com.eramaekers.lifestyleplus"
+          # A small copy in the log, for checking the look from anywhere the log can be read.
+          sips -s format jpeg -s formatOptions 60 -Z 1100 build/screen.png --out build/small.jpg >/dev/null
+          echo "SCREEN:$(base64 -i build/small.jpg | tr -d '\n')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
