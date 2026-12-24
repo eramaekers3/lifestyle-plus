@@ -201,7 +201,7 @@ extension Web: WKNavigationDelegate, WKUIDelegate {
         ask(message, cancel: true, completionHandler)
     }
 
-    private func ask(_ message: String, cancel: Bool, _ done: @escaping @MainActor (Bool) -> Void) {
+    @MainActor private func ask(_ message: String, cancel: Bool, _ done: @escaping @MainActor (Bool) -> Void) {
         guard let controller, controller.presentedViewController == nil else { return done(false) }
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         if cancel { alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in MainActor.assumeIsolated { done(false) } }) }
