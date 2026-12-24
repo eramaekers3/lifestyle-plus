@@ -1,0 +1,33 @@
+#!/bin/bash
+# Archives the app, then lets Apple sign it (cloud signing with the App Store Connect key) and
+# uploads it. Run from ios/ by .github/workflows/ios.yml.
+set -euo pipefail
+mkdir -p build
+xcodegen generate
+key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+trap 'rm -f "$key"' EXIT
+(umask 077; printf '%s\n' "$ASC_KEY_P8" > "$key")
+
+xcodebuild -project Plus.xcodeproj -scheme Plus -configuration Release -destination 'generic/platform=iOS' \
+  -archivePath build/Plus.xcarchive CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+  CODE_SIGNING_ALLOWED=NO archive | grep -E "error:|ARCHIVE" 
+
+# Nothing is signed yet. Note on the app what it's allowed to use (Health, notifications), so the
+# real signature below includes it.
+app=build/Plus.xcarchive/Products/Applications/Plus.app
+codesign --force --sign - "$app/PlugIns/PlusWidgets.appex"
+codesign --force --sign - --entitlements build/App.entitlements "$app"
+
+cat > build/export.plist <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>upload</string>
+  <key>signingStyle</key><string>automatic</string>
+  <key>teamID</key><string>$APPLE_TEAM_ID</string>
+  <key>testFlightInternalTestingOnly</key><false/>
+</dict></plist>
+PLIST
+xcodebuild -exportArchive -archivePath build/Plus.xcarchive -exportOptionsPlist build/export.plist -exportPath build/out \
+  -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"

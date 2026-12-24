@@ -17,6 +17,8 @@
 //
 // The phone's own "System Haptics" setting (Settings → Sounds & Haptics) has to be on.
 
+import { isNative, tell } from './native.js';
+
 const PATTERNS = { tick: [8], success: [10, 60, 14], big: [12, 70, 12, 70, 24] };
 
 const isIOS =
@@ -28,6 +30,8 @@ const canVibrate = !isIOS && typeof navigator !== 'undefined' && typeof navigato
 let last = 0;
 
 export function haptic(kind = 'tick') {
+  // The iPhone app can do the bigger ones. Plain ticks already come from the switch over each button.
+  if (isNative && kind !== 'tick') return void tell('haptic', { kind });
   if (!canVibrate) return; // iPhone: handled by the switch laid over each button
   const now = performance.now();
   if (kind === 'tick') {

@@ -1,0 +1,57 @@
+# The iPhone app. `xcodegen generate` turns this into Plus.xcodeproj (not committed).
+name: Plus
+options:
+  bundleIdPrefix: com.eramaekers
+  deploymentTarget: { iOS: "18.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Plus:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.lifestyleplus
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: build/App-Info.plist
+      properties:
+        CFBundleDisplayName: "lifestyle+"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        WKAppBoundDomains: [lifestyle-plus.vercel.app]
+        NSSupportsLiveActivities: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: { UIColorName: Launch }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
+        NSLocationWhenInUseUsageDescription: "Gets the weather where you are."
+        NSHealthShareUsageDescription: "Reads your steps, weight, sleep and workouts to show them in lifestyle+."
+    entitlements:
+      path: build/App.entitlements
+      properties:
+        aps-environment: development
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.background-delivery: true
+    dependencies:
+      - target: PlusWidgets
+  PlusWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.lifestyleplus.widgets
+    info:
+      path: build/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: "lifestyle+"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }

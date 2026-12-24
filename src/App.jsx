@@ -13,6 +13,7 @@ import CoinBadge from './components/Coins.jsx';
 import { useCoinsSetup } from './lib/coins.js';
 import { toast } from './lib/toast.js';
 import { usePushKeepAlive } from './lib/push.js';
+import { usePhoneKey } from './lib/health.js';
 import { useSwipe } from './lib/swipe.js';
 import { useRecurring } from './lib/recurring.js';
 import { useCanvasTasks } from './lib/canvasStack.js';
@@ -20,7 +21,7 @@ import { useShootTasks } from './lib/shootStack.js';
 import './lib/fit.js'; // reads workouts finished in fit+ after each sync
 import { DeepPill } from './components/DeepWork.jsx';
 import DeepReview from './components/DeepReview.jsx';
-import { useDeep, useWakeLock } from './lib/deep.js';
+import { useDeep, useDeepOnLockScreen, useWakeLock } from './lib/deep.js';
 import PlanView from './views/PlanView.jsx';
 import TasksView from './views/TasksView.jsx';
 import HabitsView from './views/HabitsView.jsx';
@@ -81,6 +82,7 @@ export default function App() {
     p.then((name) => name && toast(`${name} connected`)).catch((e) => toast(e.message));
   }, []);
   usePushKeepAlive(!!sync.email);
+  usePhoneKey(sync.email);
   useEffect(() => {
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
     idle(prefetchSheets);
@@ -96,6 +98,7 @@ export default function App() {
     return () => document.body.classList.remove('deep-on');
   }, [deep]);
   useWakeLock(deep);
+  useDeepOnLockScreen();
   useHeartIcon();
   useLevelUp();
 

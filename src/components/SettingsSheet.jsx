@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LOOKS } from '../lib/theme.js';
 import CustomizePage from './CustomizeSheet.jsx';
-import { getHealthKeyInfo, createHealthKey, deleteHealthKey } from '../lib/health.js';
+import { getHealthKeyInfo, createHealthKey, deleteHealthKey, useNativeHealth } from '../lib/health.js';
+import { isNative } from '../lib/native.js';
 import { parseStreaksExport, streaksToRecords } from '../lib/streaksImport.js';
 import { list, putMany, recentlyDeleted } from '../store.js';
 import { Icon, Sheet } from './ui.jsx';
@@ -71,7 +72,7 @@ export default function SettingsSheet({ onClose }) {
             <CalendarSection />
             <CanvasSection />
             <ShootSection signedIn={signedIn} />
-            <HealthSection signedIn={signedIn} />
+            {isNative ? <NativeHealthSection signedIn={signedIn} /> : <HealthSection signedIn={signedIn} />}
             <SiriSection signedIn={signedIn} />
           </>
         )}
@@ -638,6 +639,32 @@ function CanvasSection() {
         </ol>
       )}
       {help && <p className="muted small">Anyone with this link can see your due dates, so keep it private. Items named exam, midterm, final, test or quiz are marked as tests.</p>}
+    </section>
+  );
+}
+
+/** In the iPhone app, Health connects directly: no Shortcut or key to copy. */
+function NativeHealthSection({ signedIn }) {
+  const h = useNativeHealth();
+  return (
+    <section className="set-sec">
+      <h3>Apple Health</h3>
+      {!signedIn ? (
+        <p className="muted small">Sign in on the main Settings page first.</p>
+      ) : (
+        <>
+          <p className="muted small">
+            {h.on
+              ? `Your weight, steps, sleep and workouts update on their own.${h.at ? ` Last sent ${new Date(h.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : ''} You can turn off the Health Shortcut.`
+              : 'Reads your weight, steps, sleep and workouts straight from the Health app.'}
+          </p>
+          <div className="btn-row">
+            <button className={`btn ${h.on ? 'ghost' : ''}`} onClick={h.on ? h.sync : h.connect} disabled={h.busy}>{h.busy ? 'Working…' : h.on ? 'Update now' : 'Connect Apple Health'}</button>
+            {h.on && <button className="btn ghost" onClick={h.off} disabled={h.busy}>Turn off</button>}
+          </div>
+          {h.error && <p className="err">{h.error}</p>}
+        </>
+      )}
     </section>
   );
 }

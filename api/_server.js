@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import webpush from 'web-push';
+import { isApns, sendApns } from './_apns.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SERVER_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
@@ -46,8 +47,10 @@ export async function sendTo(db, subs, note) {
   webpush.setVapidDetails(SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
   // tag: the kind of notification, so a new one replaces the last of its kind instead of stacking.
   const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url || '/', tag: note.tag || note.key });
+  const apple = await sendApns(subs.filter(isApns), note, 600);
+  for (const endpoint of apple.gone) await db.from('push_subscriptions').delete().eq('endpoint', endpoint);
   const results = await Promise.all(
-    subs.map(async (s) => {
+    subs.filter((s) => !isApns(s)).map(async (s) => {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 600, urgency: 'high' });
         return 1;
@@ -59,5 +62,5 @@ export async function sendTo(db, subs, note) {
       }
     })
   );
-  return results.reduce((a, b) => a + b, 0);
+  return results.reduce((a, b) => a + b, apple.sent);
 }

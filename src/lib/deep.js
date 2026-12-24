@@ -4,6 +4,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { put, remove, useKind, useRecord } from '../store.js';
 import { idFor } from './ids.js';
 import { iso, nowMin, todayISO } from './dates.js';
+import { isNative, tell } from './native.js';
 
 export const DEEP_ID = idFor('deep-session');
 export const useDeep = () => useRecord(DEEP_ID);
@@ -149,6 +150,16 @@ export function useWakeLock(on) {
       if (lock) lock.release().catch(() => {});
     };
   }, [on]);
+}
+
+/** In the iPhone app: the running session's clock on the Lock Screen and in the Dynamic Island. */
+export function useDeepOnLockScreen() {
+  const s = useDeep();
+  useEffect(() => {
+    if (!isNative) return;
+    if (!s) return void tell('timer.end', { kind: 'deep' });
+    tell('timer.set', { kind: 'deep', symbol: 'brain.head.profile', title: s.title || 'Deep work', detail: s.plannedMin ? `${s.plannedMin} min planned` : '', startedAt: s.startedAt });
+  }, [s]);
 }
 
 /** mm:ss, or h:mm:ss past an hour. */

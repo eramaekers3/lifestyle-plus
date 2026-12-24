@@ -1,0 +1,82 @@
+# Builds the iPhone app on a cloud Mac.
+#   check       every push that touches ios/: does it build, open and show the site?
+#   testflight  on main (or run by hand): sends it to TestFlight, once Apple's keys are in this
+#               repo's secrets. See ios/README.md.
+name: iPhone app
+on:
+  push:
+    branches: [main, iphone-app]
+    paths: [ios/**, .github/workflows/ios.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Make the project
+        working-directory: ios
+        run: mkdir -p build && xcodegen generate
+
+      - name: Build
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Plus.xcodeproj -scheme Plus -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build 2>&1 | tee build/log.txt | grep -E "error:|warning: .*(deprecated|unused)|BUILD" || true
+          grep -q "BUILD SUCCEEDED" build/log.txt
+      - name: Open it in a simulator
+        working-directory: ios
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b >/dev/null
+          xcrun simctl install "$id" build/dd/Build/Products/Debug-iphonesimulator/Plus.app
+          xcrun simctl launch "$id" com.eramaekers.lifestyleplus
+          sleep 25
+          xcrun simctl io "$id" screenshot build/screen.png
+          xcrun simctl spawn "$id" launchctl list | grep -q "com.eramaekers.lifestyleplus"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check
+          path: |
+            ios/build/screen.png
+            ios/build/log.txt
+
+  testflight:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      BUNDLE_ID: com.eramaekers.lifestyleplus
+      APP_NAME: lifestyle plus
+      CAPABILITIES: PUSH_NOTIFICATIONS,HEALTHKIT
+    steps:
+      - name: Are Apple's keys here yet?
+        id: keys
+        run: |
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Not sent to TestFlight: add the four secrets listed in ios/README.md."; fi
+      - if: steps.keys.outputs.ready
+        uses: actions/checkout@v4
+      - if: steps.keys.outputs.ready
+        run: brew install xcodegen
+      - name: Register the app's IDs
+        if: steps.keys.outputs.ready
+        run: node ios/ci/register-ids.mjs
+      - name: Build and send to TestFlight
+        if: steps.keys.outputs.ready
+        working-directory: ios
+        run: bash ci/testflight.sh

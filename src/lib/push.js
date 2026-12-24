@@ -3,6 +3,7 @@
 // (api/push-tick.js) sends block, morning and school reminders to it.
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase.js';
+import { isNative, nativePush } from './native.js';
 
 export const pushSupported = () =>
   typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -24,7 +25,7 @@ async function registration() {
 }
 
 async function save(sub) {
-  const j = sub.toJSON();
+  const j = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint, keys: sub };
   const row = {
     endpoint: j.endpoint,
     p256dh: j.keys.p256dh,
@@ -52,6 +53,12 @@ export async function enablePush() {
   if (!supabase) throw new Error('Sign in first so your reminders can reach this phone.');
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error('Sign in first so your reminders can reach this phone.');
+  if (isNative) {
+    const phone = await nativePush.enable();
+    if (!phone) throw new Error('Notifications are blocked. Turn them on in iPhone Settings → Notifications → lifestyle+.');
+    await save(phone);
+    return;
+  }
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error('Notifications are blocked. Turn them on in iPhone Settings → Notifications → lifestyle+.');
   const res = await fetch('/api/push');
@@ -64,6 +71,12 @@ export async function enablePush() {
 }
 
 export async function disablePush() {
+  if (isNative) {
+    const endpoint = nativePush.address();
+    if (endpoint && supabase) await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint);
+    nativePush.forget();
+    return;
+  }
   const reg = await registration();
   const sub = await reg.pushManager.getSubscription();
   if (!sub) return;
@@ -86,6 +99,7 @@ export async function sendTestPush() {
 export function usePushState() {
   const [state, setState] = useState(null);
   const refresh = async () => {
+    if (isNative) return setState(await nativePush.state());
     if (!pushSupported()) return setState(isIOS() && !isInstalled() ? 'install' : 'unsupported');
     if (Notification.permission === 'denied') return setState('blocked');
     try {
@@ -105,6 +119,10 @@ export function usePushState() {
 /** Keeps this device's time zone current on the server (e.g. after travel). Mount once. */
 export function usePushKeepAlive(signedIn) {
   useEffect(() => {
+    if (signedIn && isNative) {
+      nativePush.state().then((s) => s === 'on' && nativePush.enable().then((phone) => phone && save(phone))).catch(() => {});
+      return;
+    }
     if (!signedIn || !pushSupported() || Notification.permission !== 'granted') return;
     navigator.serviceWorker
       .getRegistration()
