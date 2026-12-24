@@ -204,8 +204,8 @@ extension Web: WKNavigationDelegate, WKUIDelegate {
     private func ask(_ message: String, cancel: Bool, _ done: @escaping @MainActor (Bool) -> Void) {
         guard let controller, controller.presentedViewController == nil else { return done(false) }
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-        if cancel { alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in done(false) }) }
-        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in done(true) })
+        if cancel { alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in MainActor.assumeIsolated { done(false) } }) }
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in MainActor.assumeIsolated { done(true) } })
         controller.present(alert, animated: true)
     }
 }
