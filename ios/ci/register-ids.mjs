@@ -1,8 +1,8 @@
-// Registers this app's two IDs with Apple and turns on what they use. Safe to run again.
+// Registers this app's IDs with Apple and turns on what they use. Safe to run again.
 // Uses the same App Store Connect key as the upload; needs nothing installed.
 import { sign } from 'node:crypto';
 
-const { ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUNDLE_ID, APP_NAME, CAPABILITIES = '' } = process.env;
+const { ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUNDLE_ID, APP_NAME, CAPABILITIES = '', EXTRA_IDS = '' } = process.env;
 const b64 = (x) => Buffer.from(x).toString('base64url');
 const now = Math.floor(Date.now() / 1000);
 const head = `${b64(JSON.stringify({ alg: 'ES256', kid: ASC_KEY_ID, typ: 'JWT' }))}.${b64(JSON.stringify({ iss: ASC_ISSUER_ID, iat: now, exp: now + 900, aud: 'appstoreconnect-v1' }))}`;
@@ -31,6 +31,11 @@ async function ensure(identifier, name, caps) {
 
 await ensure(BUNDLE_ID, APP_NAME, CAPABILITIES.split(',').filter(Boolean));
 await ensure(`${BUNDLE_ID}.widgets`, `${APP_NAME} widgets`, []);
+// The watch app and its complication: ".watchkitapp:HEALTHKIT"
+for (const x of EXTRA_IDS.split(',').filter(Boolean)) {
+  const [end, ...caps] = x.split(':');
+  await ensure(`${BUNDLE_ID}${end}`, `${APP_NAME}${end.replace(/\./g, ' ')}`, caps);
+}
 const app = (await api(`apps?filter[bundleId]=${BUNDLE_ID}`)).data[0];
 if (!app) {
   console.log(`::error::Apple doesn't have an app for ${BUNDLE_ID} yet. In App Store Connect choose Apps → + → New App, pick that bundle ID, then run this again.`);

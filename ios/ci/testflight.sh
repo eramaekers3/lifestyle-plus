@@ -9,14 +9,25 @@ trap 'rm -f "$key"' EXIT
 (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$key")
 
 xcodebuild -project Plus.xcodeproj -scheme Plus -configuration Release -destination 'generic/platform=iOS' \
-  -archivePath build/Plus.xcarchive CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+  -archivePath build/Plus.xcarchive CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" AppIdentifierPrefix="$APPLE_TEAM_ID." \
   CODE_SIGNING_ALLOWED=NO archive | grep -E "error:|ARCHIVE" 
 
 # Nothing is signed yet. Note on the app what it's allowed to use (Health, notifications), so the
 # real signature below includes it.
 app=build/Plus.xcarchive/Products/Applications/Plus.app
-codesign --force --sign - "$app/PlugIns/PlusWidgets.appex"
-codesign --force --sign - --entitlements build/App.entitlements "$app"
+note() { # <bundle> [entitlements]
+  if [ -f "${2:-}" ]; then
+    sed "s/\$(AppIdentifierPrefix)/$APPLE_TEAM_ID./g" "$2" > build/now.entitlements
+    codesign --force --sign - --entitlements build/now.entitlements "$1"
+  else codesign --force --sign - "$1"; fi
+}
+note "$app/PlugIns/PlusWidgets.appex"
+watch="$app/Watch/PlusWatch.app"
+if [ -d "$watch" ]; then
+  if [ -d "$watch/PlugIns/PlusWatchWidgets.appex" ]; then note "$watch/PlugIns/PlusWatchWidgets.appex" build/WatchWidgets.entitlements; fi
+  note "$watch" build/Watch.entitlements
+fi
+note "$app" build/App.entitlements
 
 cat > build/export.plist <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

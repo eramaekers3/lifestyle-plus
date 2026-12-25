@@ -99,7 +99,7 @@ enum Health {
         let workouts = HKSampleQueryDescriptor(predicates: [.workout(recent)], sortDescriptors: [SortDescriptor(\.startDate)])
         for w in try await workouts.result(for: store) {
             // fit+ workouts already reach lifestyle+ on their own.
-            if w.sourceRevision.source.bundleIdentifier == "com.eramaekers.fitplus" { continue }
+            if w.sourceRevision.source.bundleIdentifier.hasPrefix("com.eramaekers.fitplus") { continue } // from the phone or the watch
             lines.append("workout|\(iso(w.startDate))|\(iso(w.endDate))|\(name(w.workoutActivityType))|")
         }
         return lines

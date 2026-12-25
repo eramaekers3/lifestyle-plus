@@ -16,8 +16,8 @@ concurrency:
 
 jobs:
   check:
-    runs-on: macos-15 # shorter waits than macos-26
-    timeout-minutes: 40
+    runs-on: macos-15-intel # its own queue; the Apple-chip Macs can take hours to free up
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode here
@@ -31,8 +31,8 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild -project Plus.xcodeproj -scheme Plus -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build 2>&1 | tee build/log.txt | grep -E "error:|warning: .*(deprecated|unused)|BUILD" || true
+          xcodebuild -project Plus.xcodeproj -scheme Plus -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO ARCHS=$(uname -m) build 2>&1 | tee build/log.txt | grep -E "error:|warning: .*(deprecated|unused)|BUILD" || true
           grep -q "BUILD SUCCEEDED" build/log.txt
       - name: Open it in a simulator
         working-directory: ios
@@ -41,7 +41,7 @@ jobs:
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b >/dev/null
           xcrun simctl install "$id" build/dd/Build/Products/Debug-iphonesimulator/Plus.app
           xcrun simctl launch "$id" com.eramaekers.lifestyleplus
-          sleep 25
+          sleep 60
           xcrun simctl io "$id" screenshot build/screen.png
           xcrun simctl spawn "$id" launchctl list | grep -q "com.eramaekers.lifestyleplus"
           # A small copy in the log, for checking the look from anywhere the log can be read.
@@ -68,6 +68,7 @@ jobs:
       BUNDLE_ID: com.eramaekers.lifestyleplus
       APP_NAME: lifestyle plus
       CAPABILITIES: PUSH_NOTIFICATIONS,HEALTHKIT
+      EXTRA_IDS: ""
     steps:
       - name: Are Apple's keys here yet?
         id: keys
