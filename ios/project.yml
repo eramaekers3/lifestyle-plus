@@ -14,7 +14,7 @@ targets:
   Plus:
     type: application
     platform: iOS
-    sources: [App, Shared]
+    sources: [App, Shared, Fonts]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.lifestyleplus
@@ -26,6 +26,7 @@ targets:
         CFBundleDisplayName: "lifestyle+"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIAppFonts: [PlusBricolageGrotesque800.ttf, PlusFigtree500.ttf, PlusFigtree600.ttf, PlusFraunces700.ttf, PlusFraunces700T.ttf, PlusGeist500.ttf, PlusGeist600.ttf, PlusInstrumentSerif400.ttf, PlusInstrumentSerif400T.ttf, PlusOutfit800.ttf, PlusSyne800.ttf, PlusUnbounded700.ttf]
         WKAppBoundDomains: [lifestyle-plus.vercel.app]
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
@@ -48,7 +49,7 @@ targets:
   PlusWidgets:
     type: app-extension
     platform: iOS
-    sources: [Widgets, Shared]
+    sources: [Widgets, Shared, Fonts]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.lifestyleplus.widgets
@@ -59,6 +60,7 @@ targets:
         CFBundleDisplayName: "lifestyle+"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIAppFonts: [PlusBricolageGrotesque800.ttf, PlusFigtree500.ttf, PlusFigtree600.ttf, PlusFraunces700.ttf, PlusFraunces700T.ttf, PlusGeist500.ttf, PlusGeist600.ttf, PlusInstrumentSerif400.ttf, PlusInstrumentSerif400T.ttf, PlusOutfit800.ttf, PlusSyne800.ttf, PlusUnbounded700.ttf]
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
         KeychainGroup: "$(AppIdentifierPrefix)com.eramaekers.lifestyleplus.shared"
     entitlements:

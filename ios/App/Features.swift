@@ -13,6 +13,7 @@ enum Features {
         Health.install(on: web)
         DeepActivity.install(on: web)
         WidgetBridge.install(on: web)
+        ThemeBridge.install(on: web) { await DeepActivity.restyle($0) }
         // The page makes this phone its own key once you're signed in (src/lib/native.js).
         web.on("key.has") { _ in PhoneKey.value != nil }
         web.on("key.set") { args in

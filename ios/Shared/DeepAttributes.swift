@@ -7,6 +7,8 @@ struct DeepAttributes: ActivityAttributes {
         var task: String
         var start: Date
         var plannedMin: Int?
+        /// The app's look when it was last updated.
+        var theme: Theme?
         var planEnds: Date? { plannedMin.map { start.addingTimeInterval(Double($0) * 60) } }
     }
 }

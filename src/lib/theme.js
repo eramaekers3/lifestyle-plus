@@ -2,6 +2,7 @@
 // Customize. All of it is saved with your other settings, so it syncs.
 import { useEffect, useState } from 'react';
 import { useSettings } from '../store.js';
+import { tell } from './native.js';
 import { DEFAULT_HEART, heartIconPNG } from './logo.js';
 
 export const ACCENTS = [
@@ -108,7 +109,7 @@ const BAR = { mist: { light: '#e6e8e7', dark: '#1b1f20' }, glow: { light: '#f7f7
 
 /** Applies everything from Customize to the page. Mount once. */
 export function useTheme() {
-  const { accent, headingFont, look, spacing, corners, backdrop } = useSettings();
+  const { accent, headingFont, look, lookMode, spacing, corners, backdrop } = useSettings();
   const chosen = useMode();
   const mode = look === 'classic' ? 'dark' : chosen; // Classic is dark by design
   useEffect(() => {
@@ -138,6 +139,12 @@ export function useTheme() {
     root.setProperty('--display-tracking', f.tracking);
     root.setProperty('--display-scale', String(f.scale || 1)); // some fonts run big or small for their size
   }, [headingFont]);
+  // The iPhone app's widgets, Lock Screen cards and watch follow along (ios/, Theme.swift).
+  const native = JSON.stringify({ look, mode: look === 'classic' ? 'dark' : lookMode, accent: accentTokens(accent || ACCENTS[0].hex).accent, font: fontById(headingFont).id, corners, backdrop });
+  useEffect(() => {
+    const t = setTimeout(() => tell('theme.set', { theme: JSON.parse(native) }), 400);
+    return () => clearTimeout(t);
+  }, [native]);
   // Read by index.html before the app loads, so the loading screen matches.
   useEffect(() => {
     const f = fontById(headingFont);

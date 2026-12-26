@@ -26,14 +26,12 @@ struct DaySnap: Codable {
 struct DayEntry: TimelineEntry {
     var date: Date
     var snap: DaySnap?
-    var tint: Color { Color(hex: snap?.accent, or: Color(red: 0.5, green: 0.86, blue: 0.63)) }
     var minute: Int { let c = Calendar.current.dateComponents([.hour, .minute], from: date); return (c.hour ?? 0) * 60 + (c.minute ?? 0) }
     /// Nil when this day is past what the app told us.
     var today: DaySnap.Day? { snap?.days.first { $0.date == Snap.day(date) } }
     var left: [DaySnap.Item] { (today?.items ?? []).filter { $0.e > minute } }
     var now: DaySnap.Item? { left.filter { $0.s <= minute }.min { $0.e < $1.e } }
     var next: DaySnap.Item? { left.first { $0.s > minute } }
-    func color(_ i: DaySnap.Item) -> Color { Color(hex: i.c, or: tint) }
 
     var headline: String { snap == nil ? "Open lifestyle+" : now?.t ?? next?.t ?? (today == nil ? "Plan today" : "Free") }
     var detail: String {
@@ -81,26 +79,35 @@ private func big(_ f: WidgetFamily) -> Bool { [.systemSmall, .systemMedium, .sys
 
 struct DayWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var mode
     let entry: DayEntry
     var body: some View {
-        DayFace(entry: entry, family: family)
+        let theme = Theme.saved
+        DayFace(entry: entry, family: family, flat: mode != .fullColor)
+            .themed(theme, mode == .fullColor ? .page : .dark)
             .widgetURL(URL(string: "plus://open/#plan"))
-            .containerBackground(for: .widget) { if big(family) { Look.background } }
+            .containerBackground(for: .widget) { if big(family) { Backdrop(theme: theme) } }
     }
 }
 struct StackWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var mode
     let entry: DayEntry
     var body: some View {
+        let theme = Theme.saved
         StackFace(entry: entry, family: family)
+            .themed(theme, mode == .fullColor ? .page : .dark)
             .widgetURL(URL(string: "plus://open/#stack"))
-            .containerBackground(for: .widget) { if big(family) { Look.background } }
+            .containerBackground(for: .widget) { if big(family) { Backdrop(theme: theme) } }
     }
 }
 
 struct DayFace: View {
+    @Environment(\.paint) private var paint
     let entry: DayEntry
     let family: WidgetFamily
+    /// Tinted Home Screens lose their colors, so a filled block would hide its words.
+    var flat = false
 
     var body: some View {
         switch family {
@@ -108,9 +115,9 @@ struct DayFace: View {
             if let n = entry.next { Text("\(Snap.clock(n.s)) \(n.t)") } else { Text(entry.headline) }
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {
-                Text(entry.headline).font(.system(.headline, design: .rounded)).lineLimit(1).widgetAccentable()
-                Text(entry.detail).font(.system(.subheadline, design: .rounded)).lineLimit(1)
-                if entry.now != nil, let n = entry.next { Text("\(Snap.clock(n.s)) \(n.t)").font(.system(.footnote, design: .rounded)).foregroundStyle(.secondary).lineLimit(1) }
+                Text(entry.headline).font(paint.title(17)).lineLimit(1).widgetAccentable()
+                Text(entry.detail).font(paint.body(15)).lineLimit(1)
+                if entry.now != nil, let n = entry.next { Text("\(Snap.clock(n.s)) \(n.t)").font(paint.body(13)).foregroundStyle(.secondary).lineLimit(1) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .systemMedium:
@@ -118,75 +125,86 @@ struct DayFace: View {
                 now.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 Tasks(entry: entry, max: 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .foregroundStyle(.white)
         case .systemLarge:
-            VStack(alignment: .leading, spacing: 14) {
-                Schedule(entry: entry, max: 6)
+            VStack(alignment: .leading, spacing: 12) {
+                Schedule(entry: entry, max: 5, flat: flat)
                 Spacer(minLength: 0)
-                Rectangle().fill(.white.opacity(0.12)).frame(height: 1)
-                Tasks(entry: entry, max: 3)
+                Tasks(entry: entry, max: 3, wide: true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .foregroundStyle(.white)
-        default: now.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).foregroundStyle(.white)
+        default: now.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 
     private var now: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(entry.now != nil ? "Now" : entry.next != nil ? "Next" : "Today").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(entry.tint).widgetAccentable()
-            Text(entry.headline).font(.system(size: 20, weight: .bold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.75)
-            Text(entry.detail).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+            Text(entry.now != nil ? "Now" : entry.next != nil ? "Next" : "Today").font(paint.body(13, strong: true)).foregroundStyle(paint.tintWord).widgetAccentable()
+            Text(entry.headline).font(paint.title(21)).lineLimit(2).minimumScaleFactor(0.75)
+            Text(entry.detail).font(paint.body(13)).foregroundStyle(paint.muted.color).lineLimit(1)
             Spacer(minLength: 4)
-            if let n = entry.now != nil ? entry.next : entry.left.dropFirst().first { Row(item: n, color: entry.color(n)) }
+            if let n = entry.now != nil ? entry.next : entry.left.dropFirst().first { Block(item: n, flat: flat, tall: true) }
         }
     }
 }
 
-private struct Row: View {
+/// A time block, filled like the ones on the Plan page: solid while you're in it.
+private struct Block: View {
+    @Environment(\.paint) private var paint
     let item: DaySnap.Item
-    let color: Color
     var on = false
+    let flat: Bool
+    /// Its time goes under its name.
+    var tall = false
     var body: some View {
-        HStack(spacing: 8) {
-            Capsule().fill(color).frame(width: 4, height: 30).widgetAccentable()
-            VStack(alignment: .leading, spacing: 0) {
-                Text(item.t).font(.system(size: 14, weight: on ? .bold : .semibold, design: .rounded)).lineLimit(1)
-                Text("\(Snap.clock(item.s))–\(Snap.clock(item.e))").font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.62)).lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            if on { Text("Now").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(color) }
+        let c = RGB(item.c) ?? paint.accent, solid = on && !flat
+        let time = Text("\(Snap.clock(item.s))–\(Snap.clock(item.e))").font(paint.body(12)).foregroundStyle(solid ? RGB(0x101215).color.opacity(0.75) : paint.muted.color)
+        let name = Text(item.t).font(paint.body(13.5, strong: true)).foregroundStyle(solid ? RGB(0x101215).color : paint.ink.color)
+        Group {
+            if tall { VStack(alignment: .leading, spacing: 0) { name; time }.frame(maxWidth: .infinity, alignment: .leading) }
+            else { HStack(spacing: 8) { name; Spacer(minLength: 0); time.layoutPriority(1) } }
         }
+        .lineLimit(1)
+        .padding(.horizontal, 10)
+        .padding(.vertical, tall ? 5 : 0)
+        .frame(minHeight: 28)
+        .background(flat ? paint.track : solid ? c.color : c.mix(0.28, paint.surface).color, in: RoundedRectangle(cornerRadius: paint.corner(12), style: .continuous))
     }
 }
 
 private struct Schedule: View {
+    @Environment(\.paint) private var paint
     let entry: DayEntry
     let max: Int
+    let flat: Bool
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Text(entry.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())).font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(entry.tint).widgetAccentable()
-            if entry.left.isEmpty { Text(entry.today == nil ? "Open lifestyle+ to plan today" : "Nothing else today").font(.system(size: 14, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.7)) }
-            ForEach(Array(entry.left.prefix(max).enumerated()), id: \.offset) { _, i in Row(item: i, color: entry.color(i), on: i.s <= entry.minute) }
+        VStack(alignment: .leading, spacing: 5) {
+            Text(entry.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())).font(paint.title(19)).padding(.bottom, 3)
+            if entry.left.isEmpty { Text(entry.today == nil ? "Open lifestyle+ to plan today" : "Nothing else today").font(paint.body(14)).foregroundStyle(paint.muted.color) }
+            ForEach(Array(entry.left.prefix(max).enumerated()), id: \.offset) { _, i in Block(item: i, on: i.s <= entry.minute, flat: flat) }
         }
     }
 }
 
 struct Tasks: View {
+    @Environment(\.paint) private var paint
     let entry: DayEntry
     let max: Int
+    /// When it's due goes beside the task.
+    var wide = false
     var body: some View {
         let tasks = entry.snap?.tasks ?? []
         VStack(alignment: .leading, spacing: 8) {
-            Text("Stack").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(entry.tint).widgetAccentable()
-            if tasks.isEmpty { Text((entry.snap?.waiting ?? 0) > 0 ? "Pull your next task" : "All clear").font(.system(size: 14, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.7)) }
+            Text("Stack").font(wide ? paint.title(17) : paint.body(13, strong: true)).foregroundStyle(wide ? paint.ink.color : paint.tintWord).widgetAccentable(!wide)
+            if tasks.isEmpty { Text((entry.snap?.waiting ?? 0) > 0 ? "Pull your next task" : "All clear").font(paint.body(14)).foregroundStyle(paint.muted.color) }
             ForEach(Array(tasks.prefix(max).enumerated()), id: \.offset) { _, t in
+                let due = t.due.map { Text($0).font(paint.body(12)).foregroundStyle(t.hot ? paint.tintWord : paint.muted.color) }
                 HStack(alignment: .top, spacing: 7) {
-                    Circle().strokeBorder(t.hot ? entry.tint : .white.opacity(0.45), lineWidth: 1.8).frame(width: 14, height: 14).padding(.top, 2)
+                    Circle().strokeBorder(t.hot ? paint.tint : paint.muted.color.opacity(0.7), lineWidth: 1.8).frame(width: 14, height: 14).padding(.top, 2)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(t.t).font(.system(size: 13.5, weight: .semibold, design: .rounded)).lineLimit(t.due == nil ? 2 : 1)
-                        if let due = t.due { Text(due).font(.system(size: 11.5, weight: .medium, design: .rounded)).foregroundStyle(t.hot ? AnyShapeStyle(entry.tint) : AnyShapeStyle(.white.opacity(0.62))) }
+                        Text(t.t).font(paint.body(13.5, strong: true)).lineLimit(wide || t.due != nil ? 1 : 2)
+                        if !wide, let due { due }
                     }
+                    if wide { Spacer(minLength: 4); if let due { due.lineLimit(1).layoutPriority(1).padding(.top, 1) } }
                 }
             }
         }
@@ -194,17 +212,18 @@ struct Tasks: View {
 }
 
 struct StackFace: View {
+    @Environment(\.paint) private var paint
     let entry: DayEntry
     let family: WidgetFamily
     var body: some View {
         if family == .accessoryRectangular {
             VStack(alignment: .leading, spacing: 1) {
                 ForEach(Array((entry.snap?.tasks ?? []).prefix(3).enumerated()), id: \.offset) { i, t in
-                    Label(t.t, systemImage: "circle").font(.system(.subheadline, design: .rounded).weight(i == 0 ? .semibold : .regular)).lineLimit(1).widgetAccentable(i == 0)
+                    Label(t.t, systemImage: "circle").font(paint.body(15, strong: i == 0)).lineLimit(1).widgetAccentable(i == 0)
                 }
-                if (entry.snap?.tasks ?? []).isEmpty { Text(entry.snap == nil ? "Open lifestyle+" : "Stack is clear").font(.system(.headline, design: .rounded)) }
+                if (entry.snap?.tasks ?? []).isEmpty { Text(entry.snap == nil ? "Open lifestyle+" : "Stack is clear").font(paint.title(17)) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-        } else { Tasks(entry: entry, max: 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).foregroundStyle(.white) }
+        } else { Tasks(entry: entry, max: 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
     }
 }
