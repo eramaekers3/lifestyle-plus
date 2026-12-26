@@ -17,11 +17,11 @@ struct DeepCard: View {
             HStack(spacing: 13) {
                 Image(systemName: "moon.fill").font(.title2).foregroundStyle(Look.tint)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(island && !state.task.isEmpty ? state.task : "Deep work").font(.headline).lineLimit(1)
+                    Text(island && !state.task.isEmpty ? state.task : "Deep work").font(.headline).lineLimit(1).minimumScaleFactor(0.75)
                     if !state.task.isEmpty { Text(island ? "Deep work" : state.task).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 Spacer(minLength: 6)
-                DeepClock(start: state.start).font(.system(size: 36, weight: .bold, design: .rounded)).minimumScaleFactor(0.6).frame(maxWidth: 140, alignment: .trailing)
+                DeepClock(start: state.start).font(.system(size: 34, weight: .bold, design: .rounded)).minimumScaleFactor(0.6).frame(maxWidth: 122, alignment: .trailing)
             }
             if let ends = state.planEnds, let min = state.plannedMin {
                 // Fills by itself, with the app closed.
