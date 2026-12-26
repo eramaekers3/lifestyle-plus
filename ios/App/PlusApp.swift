@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 import UserNotifications
 
@@ -6,7 +7,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         Notices.install(on: Web.shared)
-        TimerActivities.install(on: Web.shared)
         Features.install(on: Web.shared)
         return true
     }
@@ -49,6 +49,10 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: scene)
         window.backgroundColor = AppConfig.background
         window.rootViewController = WebController()
+        #if DEBUG
+        // For a picture of the Lock Screen cards in a build's log.
+        if ProcessInfo.processInfo.environment["PLUS_CARD"] != nil { window.rootViewController = UIHostingController(rootView: CardPreview()) }
+        #endif
         window.makeKeyAndVisible()
         self.window = window
     }

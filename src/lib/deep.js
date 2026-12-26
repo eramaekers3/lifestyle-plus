@@ -157,8 +157,8 @@ export function useDeepOnLockScreen() {
   const s = useDeep();
   useEffect(() => {
     if (!isNative) return;
-    if (!s) return void tell('timer.end', { kind: 'deep' });
-    tell('timer.set', { kind: 'deep', symbol: 'brain.head.profile', title: s.title || 'Deep work', detail: s.plannedMin ? `${s.plannedMin} min planned` : '', startedAt: s.startedAt });
+    if (!s) return void tell('deep.end');
+    tell('deep.set', { task: s.title && s.title !== 'Deep work' ? s.title : '', plannedMin: s.plannedMin || 0, startedAt: s.startedAt });
   }, [s]);
 }
 

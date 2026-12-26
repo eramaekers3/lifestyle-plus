@@ -62,6 +62,12 @@ jobs:
           # A small copy in the log, for checking the look from anywhere the log can be read.
           sips -s format jpeg -s formatOptions 60 -Z 1100 build/screen.png --out build/small.jpg >/dev/null
           echo "SCREEN:$(base64 -i build/small.jpg | tr -d '\n')"
+          # The Lock Screen cards, with made-up numbers.
+          SIMCTL_CHILD_PLUS_CARD=1 xcrun simctl launch --terminate-running-process "$id" com.eramaekers.lifestyleplus
+          sleep 20
+          xcrun simctl io "$id" screenshot build/card.png
+          sips -s format jpeg -s formatOptions 70 -Z 1100 build/card.png --out build/small.jpg >/dev/null
+          echo "WATCH-card:$(base64 -i build/small.jpg | tr -d '\n')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

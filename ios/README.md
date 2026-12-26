@@ -5,7 +5,7 @@ this folder need one. The site talks to the phone through `src/lib/native.js`, w
 
 - Apple Health (steps, weight, sleep, workouts) goes to `/api/health`, including in the background. Connect it in Settings → Connections.
 - Siri: "Add a task to lifestyle+", "Add groceries to lifestyle+".
-- Deep work runs as a timer on the Lock Screen and in the Dynamic Island.
+- Deep work shows on the Lock Screen and in the Dynamic Island, filling up toward the time you planned.
 - Connecting a bank still has to be done in the Safari version (some banks finish signing in there).
 
 ## Getting it on your phone
