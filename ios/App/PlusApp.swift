@@ -55,7 +55,11 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
         #endif
         window.makeKeyAndVisible()
         self.window = window
+        WidgetBridge.open(options.urlContexts.first?.url)
     }
+
+    // A tapped widget.
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { WidgetBridge.open(contexts.first?.url) }
 
     func sceneDidBecomeActive(_ scene: UIScene) { Features.becameActive() }
 }

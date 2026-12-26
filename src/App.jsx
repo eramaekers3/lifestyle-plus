@@ -19,6 +19,8 @@ import { useRecurring } from './lib/recurring.js';
 import { useCanvasTasks } from './lib/canvasStack.js';
 import { useShootTasks } from './lib/shootStack.js';
 import './lib/fit.js'; // reads workouts finished in fit+ after each sync
+import WidgetFeed from './lib/widget.js';
+import { isNative } from './lib/native.js';
 import { DeepPill } from './components/DeepWork.jsx';
 import DeepReview from './components/DeepReview.jsx';
 import { useDeep, useDeepOnLockScreen, useWakeLock } from './lib/deep.js';
@@ -219,6 +221,7 @@ export default function App() {
       <DeepReview />
       {tab === 'plan' && !deep && <Notices />}
       <Toaster />
+      {isNative && <WidgetFeed />}
     </div>
   );
 }

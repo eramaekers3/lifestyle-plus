@@ -5,6 +5,8 @@ import WidgetKit
 @main
 struct Widgets: WidgetBundle {
     var body: some Widget {
+        TodayWidget()
+        StackWidget()
         DeepWidget()
     }
 }

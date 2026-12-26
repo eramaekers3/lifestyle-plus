@@ -420,5 +420,6 @@ export async function signUp(email, password) {
 export async function signOut() {
   await sync();
   await supabase.auth.signOut();
+  tell('widget.clear');
   tell('key.clear'); // in the iPhone app: Siri and Apple Health stop too
 }

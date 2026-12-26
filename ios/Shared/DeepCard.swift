@@ -49,9 +49,14 @@ struct DeepClock: View {
 struct CardPreview: View {
     static let demo = DeepAttributes.ContentState(task: "Econ paper draft", start: Date(timeIntervalSinceNow: -3138), plannedMin: 90)
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 12) {
             DeepCard(state: Self.demo).padding(16).background(Look.background, in: RoundedRectangle(cornerRadius: 26))
-            DeepCard(state: Self.demo, island: true).padding(16).background(.black, in: RoundedRectangle(cornerRadius: 40))
+            DayFace(entry: DayEntry(date: .now, snap: .sample), family: .systemMedium).frame(width: 332, height: 138).padding(16).background(Look.background, in: RoundedRectangle(cornerRadius: 26))
+            DayFace(entry: DayEntry(date: .now, snap: .sample), family: .systemLarge).frame(width: 332, height: 350).padding(16).background(Look.background, in: RoundedRectangle(cornerRadius: 26))
+            HStack(spacing: 24) {
+                DayFace(entry: DayEntry(date: .now, snap: .sample), family: .systemSmall).frame(width: 138, height: 138).padding(16).background(Look.background, in: RoundedRectangle(cornerRadius: 26))
+                DayFace(entry: DayEntry(date: .now, snap: .sample), family: .accessoryRectangular).frame(width: 160, height: 66)
+            }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 12)

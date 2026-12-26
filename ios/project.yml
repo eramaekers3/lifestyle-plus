@@ -30,6 +30,7 @@ targets:
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: { UIColorName: Launch }
+        KeychainGroup: "$(AppIdentifierPrefix)com.eramaekers.lifestyleplus.shared"
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
         NSLocationWhenInUseUsageDescription: "Gets the weather where you are."
@@ -39,6 +40,7 @@ targets:
       path: build/App.entitlements
       properties:
         aps-environment: development
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.eramaekers.lifestyleplus.shared"] # shared with the widgets
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.background-delivery: true
     dependencies:
@@ -58,3 +60,8 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+        KeychainGroup: "$(AppIdentifierPrefix)com.eramaekers.lifestyleplus.shared"
+    entitlements:
+      path: build/Widgets.entitlements
+      properties:
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.eramaekers.lifestyleplus.shared"]

@@ -7,6 +7,7 @@ this folder need one. The site talks to the phone through `src/lib/native.js`, w
 - Siri: "Add a task to lifestyle+", "Add groceries to lifestyle+".
 - Deep work shows on the Lock Screen and in the Dynamic Island, filling up toward the time you planned.
 - Connecting a bank still has to be done in the Safari version (some banks finish signing in there).
+- Widgets: today and your stack, for the Home Screen and Lock Screen (`Shared/DayWidgets.swift`, fed by `src/lib/widget.js`).
 
 ## Getting it on your phone
 

@@ -12,6 +12,7 @@ enum Features {
         Location.shared.install(on: web) // for the weather
         Health.install(on: web)
         DeepActivity.install(on: web)
+        WidgetBridge.install(on: web)
         // The page makes this phone its own key once you're signed in (src/lib/native.js).
         web.on("key.has") { _ in PhoneKey.value != nil }
         web.on("key.set") { args in
