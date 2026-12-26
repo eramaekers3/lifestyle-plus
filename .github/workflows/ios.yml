@@ -1,6 +1,6 @@
 # Builds the iPhone app on a cloud Mac.
 #   check       every push that touches ios/: does it build, open and show the site?
-#   testflight  on main (or run by hand): sends it to TestFlight, once Apple's keys are in this
+#   testflight  on main: sends it to TestFlight, once Apple's keys are in this
 #               repo's secrets. See ios/README.md.
 name: iPhone app
 on:
@@ -27,6 +27,20 @@ jobs:
         run: |
           if [ "$HAVE" = true ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
           else echo "::notice::Not sent to TestFlight yet: add the four secrets listed in ios/README.md."; fi
+      - uses: actions/checkout@v4
+        if: github.ref == 'refs/heads/main' && steps.look.outputs.ready == 'yes'
+      # Before any Mac, so a missing app entry or a bad key shows up in seconds.
+      - name: Register the app's IDs
+        if: github.ref == 'refs/heads/main' && steps.look.outputs.ready == 'yes'
+        run: node ios/ci/register-ids.mjs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: com.eramaekers.lifestyleplus
+          APP_NAME: lifestyle plus
+          CAPABILITIES: PUSH_NOTIFICATIONS,HEALTHKIT
+          EXTRA_IDS: ""
 
   check:
     needs: keys
@@ -80,25 +94,22 @@ jobs:
 
   testflight:
     needs: [keys, check]
-    if: github.ref == 'refs/heads/main' && needs.keys.outputs.ready == 'yes'
-    runs-on: macos-26
+    # On iphone-app this is a practice run: it makes the release build but sends nothing.
+    if: github.ref != 'refs/heads/main' || needs.keys.outputs.ready == 'yes'
+    runs-on: macos-15-intel
     timeout-minutes: 40
     env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      ASC_KEY_ID: ${{ github.ref == 'refs/heads/main' && secrets.ASC_KEY_ID || '' }}
+      ASC_ISSUER_ID: ${{ github.ref == 'refs/heads/main' && secrets.ASC_ISSUER_ID || '' }}
+      ASC_KEY_P8: ${{ github.ref == 'refs/heads/main' && secrets.ASC_KEY_P8 || '' }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      BUNDLE_ID: com.eramaekers.lifestyleplus
-      APP_NAME: lifestyle plus
-      CAPABILITIES: PUSH_NOTIFICATIONS,HEALTHKIT
-      EXTRA_IDS: ""
     steps:
       - uses: actions/checkout@v4
+      - name: Use the newest Xcode here
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
       - name: Get XcodeGen
         run: |
           (curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o "$RUNNER_TEMP/x.zip" && unzip -q "$RUNNER_TEMP/x.zip" -d "$RUNNER_TEMP" && "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version && echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH") || brew install xcodegen || brew install xcodegen
-      - name: Register the app's IDs
-        run: node ios/ci/register-ids.mjs
       - name: Build and send to TestFlight
         working-directory: ios
         run: bash ci/testflight.sh

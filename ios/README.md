@@ -19,9 +19,11 @@ One time, with an Apple Developer membership:
    - `ASC_ISSUER_ID`: the Issuer ID above the list of keys
    - `ASC_KEY_P8`: everything in the `.p8` file
    - `APPLE_TEAM_ID`: from [your membership page](https://developer.apple.com/account)
-3. GitHub → Actions → iPhone app → Run workflow (on `main`). The first run registers `com.eramaekers.lifestyleplus` and then stops.
+3. GitHub → Actions → iPhone app → Run workflow (on `main`). The first run registers `com.eramaekers.lifestyleplus` and then stops within a minute.
 4. App Store Connect → Apps → + → New App: iOS, any unused name, bundle ID `com.eramaekers.lifestyleplus`, any SKU.
 5. Run the workflow again. When it's done, add yourself under TestFlight → Internal Testing and open TestFlight on your phone.
+
+Pushing to `iphone-app` instead makes a practice release build and sends nothing.
 
 After that, any change to `ios/` on `main` builds and uploads by itself. TestFlight builds last 90 days.
 

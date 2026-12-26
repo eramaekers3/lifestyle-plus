@@ -4,9 +4,13 @@
 set -euo pipefail
 mkdir -p build
 xcodegen generate
-key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
-trap 'rm -f "$key"' EXIT
-(umask 077; printf '%s\n' "$ASC_KEY_P8" > "$key")
+practice=; [ -n "${ASC_KEY_ID:-}" ] || practice=yes # no key: make the release build, send nothing
+APPLE_TEAM_ID="${APPLE_TEAM_ID:-ABCDE12345}"
+if [ -z "$practice" ]; then
+  key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+  trap 'rm -f "$key"' EXIT
+  (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$key")
+fi
 
 xcodebuild -project Plus.xcodeproj -scheme Plus -configuration Release -destination 'generic/platform=iOS' \
   -archivePath build/Plus.xcarchive CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" AppIdentifierPrefix="$APPLE_TEAM_ID." \
@@ -28,6 +32,8 @@ if [ -d "$watch" ]; then
   note "$watch" build/Watch.entitlements
 fi
 note "$app" build/App.entitlements
+
+if [ -n "$practice" ]; then echo "Release build is fine; nothing sent."; exit 0; fi
 
 cat > build/export.plist <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
