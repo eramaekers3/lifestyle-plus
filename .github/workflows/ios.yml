@@ -15,7 +15,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Quick look for Apple's keys, so main doesn't wait for a Mac until there's something to send.
+  keys:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.look.outputs.ready }}
+    steps:
+      - id: look
+        env:
+          HAVE: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
+        run: |
+          if [ "$HAVE" = true ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Not sent to TestFlight yet: add the four secrets listed in ios/README.md."; fi
+
   check:
+    needs: keys
+    if: github.ref != 'refs/heads/main' || needs.keys.outputs.ready == 'yes'
     runs-on: macos-15-intel # its own queue; the Apple-chip Macs can take hours to free up
     timeout-minutes: 60
     steps:
@@ -56,8 +71,8 @@ jobs:
             ios/build/log.txt
 
   testflight:
-    needs: check
-    if: github.ref == 'refs/heads/main'
+    needs: [keys, check]
+    if: github.ref == 'refs/heads/main' && needs.keys.outputs.ready == 'yes'
     runs-on: macos-26
     timeout-minutes: 40
     env:
@@ -70,19 +85,10 @@ jobs:
       CAPABILITIES: PUSH_NOTIFICATIONS,HEALTHKIT
       EXTRA_IDS: ""
     steps:
-      - name: Are Apple's keys here yet?
-        id: keys
-        run: |
-          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
-          else echo "::notice::Not sent to TestFlight: add the four secrets listed in ios/README.md."; fi
-      - if: steps.keys.outputs.ready
-        uses: actions/checkout@v4
-      - if: steps.keys.outputs.ready
-        run: brew install xcodegen
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
       - name: Register the app's IDs
-        if: steps.keys.outputs.ready
         run: node ios/ci/register-ids.mjs
       - name: Build and send to TestFlight
-        if: steps.keys.outputs.ready
         working-directory: ios
         run: bash ci/testflight.sh
