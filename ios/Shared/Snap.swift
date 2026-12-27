@@ -17,12 +17,19 @@ enum Snap {
         return q
     }
     static func load(_ name: String) -> Data? {
+        #if targetEnvironment(simulator)
+        return UserDefaults.standard.data(forKey: "snap-\(name)") // an unsigned build has no Keychain
+        #else
         var q = query(name)
         q[kSecReturnData] = true
         var out: CFTypeRef?
         return SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
+        #endif
     }
     static func save(_ name: String, _ data: Data?) {
+        #if targetEnvironment(simulator)
+        UserDefaults.standard.set(data, forKey: "snap-\(name)")
+        #else
         guard let data else { SecItemDelete(query(name) as CFDictionary); return }
         if SecItemUpdate(query(name) as CFDictionary, [kSecValueData: data] as CFDictionary) == errSecItemNotFound {
             var q = query(name)
@@ -30,6 +37,7 @@ enum Snap {
             q[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             SecItemAdd(q as CFDictionary, nil)
         }
+        #endif
     }
     static func read<T: Decodable>(_ type: T.Type) -> T? { data.flatMap { try? JSONDecoder().decode(type, from: $0) } }
 
