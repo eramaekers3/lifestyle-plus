@@ -4,7 +4,16 @@ import WidgetKit
 /// What lifestyle+ last said about your days (src/lib/widget.js).
 struct DaySnap: Codable {
     struct Item: Codable { var s: Int; var e: Int; var t: String; var c: String? }
-    struct Task: Codable { var t: String; var due: String?; var hot: Bool }
+    struct Step: Codable { var id: String; var label: String }
+    struct Task: Codable {
+        var id: String?
+        var t: String
+        /// Its own name and open steps, when it has steps (`t` says both).
+        var name: String?
+        var steps: [Step]?
+        var due: String?
+        var hot: Bool
+    }
     struct Day: Codable { var date: String; var items: [Item] }
     var accent: String?
     /// Today and the next few days: time blocks and calendar events, in order.
@@ -13,13 +22,16 @@ struct DaySnap: Codable {
     var tasks: [Task]
     var waiting: Int
 
+    /// What to show now: the page's last word, minus what you've checked off since.
+    static var saved: DaySnap? { Snap.read(DaySnap.self)?.without(Checks.all) }
+
     static let sample: DaySnap = {
         let cal = Calendar.current, now = cal.component(.hour, from: Date()) * 60
         let day = Day(date: Snap.day(.now), items: [
             Item(s: max(0, now - 30), e: now + 90, t: "Econ paper draft", c: nil), Item(s: now + 120, e: now + 170, t: "CSCE 361", c: "#a7b4ff"),
             Item(s: now + 180, e: now + 240, t: "Lift", c: "#7cc4ff"), Item(s: now + 270, e: now + 330, t: "Dinner with family", c: "#ff86b8"),
         ])
-        return DaySnap(accent: "#7fdca0", days: [day], tasks: [Task(t: "Finish econ outline", due: "Today", hot: true), Task(t: "Edit senior photos", due: "Mon", hot: false), Task(t: "Email Professor Lee", due: nil, hot: false)], waiting: 9)
+        return DaySnap(accent: "#7fdca0", days: [day], tasks: [Task(id: "a", t: "Finish econ outline", due: "Today", hot: true), Task(id: "b", t: "Edit senior photos", due: "Mon", hot: false), Task(id: "c", t: "Email Professor Lee", due: nil, hot: false)], waiting: 9)
     }()
 }
 
@@ -44,10 +56,10 @@ struct DayEntry: TimelineEntry {
 
 struct DayProvider: TimelineProvider {
     func placeholder(in context: Context) -> DayEntry { DayEntry(date: .now, snap: .sample) }
-    func getSnapshot(in context: Context, completion: @escaping (DayEntry) -> Void) { completion(DayEntry(date: .now, snap: Snap.read(DaySnap.self) ?? (context.isPreview ? .sample : nil))) }
+    func getSnapshot(in context: Context, completion: @escaping (DayEntry) -> Void) { completion(DayEntry(date: .now, snap: DaySnap.saved ?? (context.isPreview ? .sample : nil))) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<DayEntry>) -> Void) {
         // Changes by itself as each thing starts and ends, and at midnight.
-        let snap = Snap.read(DaySnap.self), now = Date()
+        let snap = DaySnap.saved, now = Date()
         var times: Set<Date> = [now]
         for day in snap?.days ?? [] {
             if let d = Snap.date(day.date) { times.insert(d) }
@@ -191,15 +203,28 @@ struct Tasks: View {
     let max: Int
     /// When it's due goes beside the task.
     var wide = false
+
+    @ViewBuilder private func check(_ t: DaySnap.Task) -> some View {
+        if let id = t.id {
+            Toggle(isOn: false, intent: CheckOff(id, step: t.steps?.first?.id)) { Text("Done: \(t.t)") }
+                .toggleStyle(TaskCheck(hot: t.hot))
+                .accessibilityLabel("Mark “\(t.t)” done")
+                .padding(.leading, -12).padding(.trailing, -8).padding(.vertical, -8)
+        } else {
+            // From a version of the page that didn't say which task it was.
+            Circle().strokeBorder(t.hot ? paint.tint : paint.muted.color.opacity(0.7), lineWidth: 1.8).frame(width: 17, height: 17)
+        }
+    }
+
     var body: some View {
         let tasks = entry.snap?.tasks ?? []
         VStack(alignment: .leading, spacing: 8) {
             Text("Stack").font(wide ? paint.title(17) : paint.body(13, strong: true)).foregroundStyle(wide ? paint.ink.color : paint.tintWord).widgetAccentable(!wide)
             if tasks.isEmpty { Text((entry.snap?.waiting ?? 0) > 0 ? "Pull your next task" : "All clear").font(paint.body(14)).foregroundStyle(paint.muted.color) }
-            ForEach(Array(tasks.prefix(max).enumerated()), id: \.offset) { _, t in
+            ForEach(Array(tasks.prefix(max).enumerated()), id: \.element.key) { _, t in
                 let due = t.due.map { Text($0).font(paint.body(12)).foregroundStyle(t.hot ? paint.tintWord : paint.muted.color) }
                 HStack(alignment: .top, spacing: 7) {
-                    Circle().strokeBorder(t.hot ? paint.tint : paint.muted.color.opacity(0.7), lineWidth: 1.8).frame(width: 14, height: 14).padding(.top, 2)
+                    check(t).padding(.top, 1)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(t.t).font(paint.body(13.5, strong: true)).lineLimit(wide || t.due != nil ? 1 : 2)
                         if !wide, let due { due }
@@ -209,6 +234,11 @@ struct Tasks: View {
             }
         }
     }
+}
+
+private extension DaySnap.Task {
+    /// So a finished one leaves and the rest move up.
+    var key: String { "\(id ?? t) \(steps?.first?.id ?? "")" }
 }
 
 struct StackFace: View {

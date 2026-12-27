@@ -1,9 +1,12 @@
 // The iPhone app's widgets: tells them the next few days and the top of your stack, whenever they change.
 // ios/Shared/DayWidgets.swift is the other half. Only mounted in the iPhone app (App.jsx).
-import { useEffect } from 'react';
-import { useKind, useSettings } from '../store.js';
+// Tasks can be checked off on a widget too. The phone sends those to the server itself (api/check.js) and
+// keeps them until this page has them as well, so one tapped with no signal still counts.
+import { useEffect, useState } from 'react';
+import { get, patch, useKind, useSettings, useSyncStatus } from '../store.js';
 import { useCalendarDays } from './calendar.js';
 import { addDays, fmt, relDay, todayISO, minToLabel } from './dates.js';
+import { checkOff } from './checkoff.js';
 import { openSteps, useStack } from './model.js';
 import { tell } from './native.js';
 
@@ -30,20 +33,49 @@ export function snapshot({ today, blocks, cal, active, backlog, accent }) {
       ];
       return { date, items: items.sort((a, b) => a.s - b.s || a.e - b.e).slice(0, 24) };
     }),
-    tasks: active.slice(0, 4).map((t) => ({ t: title(t), due: due(t), hot: !!t.due && t.due <= today })),
+    // More than fit, so the next one can move up when you check one off. `steps` are the ones still open.
+    tasks: active.slice(0, 8).map((t) => ({ id: t.id, t: title(t), name: t.title, steps: openSteps(t).map((x) => ({ id: x.id, label: x.label || '' })), due: due(t), hot: !!t.due && t.due <= today })),
     waiting: backlog.length,
   };
 }
 
+/** Finishes what was checked off on a widget. Waits for a sync, so it works from the newest copy of each task. */
+function useWidgetChecks() {
+  const { state } = useSyncStatus();
+  const [seen, setSeen] = useState([]);
+  useEffect(() => {
+    if (!['synced', 'offline', 'error'].includes(state)) return;
+    let on = true;
+    const take = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const checks = await tell('widget.checks');
+      if (!on || !Array.isArray(checks) || !checks.length) return;
+      for (const c of checks) {
+        const changes = checkOff(get(c.id), c);
+        if (changes) patch(c.id, changes);
+      }
+      setSeen(checks.map((c) => c.key));
+    };
+    take();
+    document.addEventListener('visibilitychange', take);
+    return () => {
+      on = false;
+      document.removeEventListener('visibilitychange', take);
+    };
+  }, [state]);
+  return seen;
+}
+
 export default function WidgetFeed() {
+  const seen = useWidgetChecks();
   const { accent } = useSettings();
   const blocks = useKind('block');
   const cal = useCalendarDays();
   const { active, backlog } = useStack();
   const snap = JSON.stringify(snapshot({ today: todayISO(), blocks, cal, active, backlog, accent }));
   useEffect(() => {
-    const t = setTimeout(() => tell('widget.set', { snap: JSON.parse(snap) }), 600); // let a burst of changes settle
+    const t = setTimeout(() => tell('widget.set', { snap: JSON.parse(snap), seen }), 600); // let a burst of changes settle
     return () => clearTimeout(t);
-  }, [snap]);
+  }, [snap, seen]);
   return null;
 }

@@ -8,6 +8,7 @@ this folder need one. The site talks to the phone through `src/lib/native.js`, w
 - Deep work shows on the Lock Screen and in the Dynamic Island, filling up toward the time you planned.
 - Connecting a bank still has to be done in the Safari version (some banks finish signing in there).
 - Widgets: today and your stack, for the Home Screen and Lock Screen (`Shared/DayWidgets.swift`, fed by `src/lib/widget.js`).
+  Tap a task's circle on the Home Screen to check it off (`Shared/CheckOff.swift` → `/api/check`). With no signal it's kept and saved later.
 
 The look: the site sends what's picked in Customize (`theme.set`, from `src/lib/theme.js`), and `Theme.swift` turns it into the colors, fonts and
 corners everything outside the page is drawn with. It copies the numbers in `src/looks.css`, so a change there needs one here too. The file is

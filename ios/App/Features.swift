@@ -1,12 +1,5 @@
 import UIKit
 
-enum AppConfig {
-    static let id = "lifestyle"
-    static let name = "lifestyle+"
-    static let url = URL(string: "https://lifestyle-plus.vercel.app/")!
-    static let background = UIColor(red: 0.149, green: 0.149, blue: 0.141, alpha: 1)
-}
-
 enum Features {
     @MainActor static func install(on web: Web) {
         Location.shared.install(on: web) // for the weather
@@ -14,6 +7,7 @@ enum Features {
         DeepActivity.install(on: web)
         WidgetBridge.install(on: web)
         ThemeBridge.install(on: web) { await DeepActivity.restyle($0) }
+        PhoneKey.share()
         // The page makes this phone its own key once you're signed in (src/lib/native.js).
         web.on("key.has") { _ in PhoneKey.value != nil }
         web.on("key.set") { args in

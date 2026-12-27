@@ -3,28 +3,32 @@ import Security
 
 /// What the page last told the widgets (src/lib/widget.js), kept in a Keychain group they share with the app.
 enum Snap {
-    private static let query: [CFString: Any] = {
-        var q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "plus-widget", kSecAttrAccount: "snap"]
-        // Without a signature (a simulator) there's no shared space.
-        if let group = Bundle.main.object(forInfoDictionaryKey: "KeychainGroup") as? String, !group.hasPrefix(".") { q[kSecAttrAccessGroup] = group }
-        return q
-    }()
+    /// Without a signature (a simulator) there's no shared space.
+    static let group: String? = (Bundle.main.object(forInfoDictionaryKey: "KeychainGroup") as? String).flatMap { $0.hasPrefix(".") ? nil : $0 }
+
     static var data: Data? {
-        get {
-            var q = query
-            q[kSecReturnData] = true
-            var out: CFTypeRef?
-            return SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
-        }
-        set {
-            guard let newValue else { SecItemDelete(query as CFDictionary); return }
-            let status = SecItemUpdate(query as CFDictionary, [kSecValueData: newValue] as CFDictionary)
-            if status == errSecItemNotFound {
-                var q = query
-                q[kSecValueData] = newValue
-                q[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-                SecItemAdd(q as CFDictionary, nil)
-            }
+        get { load("snap") }
+        set { save("snap", newValue) }
+    }
+
+    private static func query(_ name: String) -> [CFString: Any] {
+        var q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "plus-widget", kSecAttrAccount: name]
+        if let group { q[kSecAttrAccessGroup] = group }
+        return q
+    }
+    static func load(_ name: String) -> Data? {
+        var q = query(name)
+        q[kSecReturnData] = true
+        var out: CFTypeRef?
+        return SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
+    }
+    static func save(_ name: String, _ data: Data?) {
+        guard let data else { SecItemDelete(query(name) as CFDictionary); return }
+        if SecItemUpdate(query(name) as CFDictionary, [kSecValueData: data] as CFDictionary) == errSecItemNotFound {
+            var q = query(name)
+            q[kSecValueData] = data
+            q[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(q as CFDictionary, nil)
         }
     }
     static func read<T: Decodable>(_ type: T.Type) -> T? { data.flatMap { try? JSONDecoder().decode(type, from: $0) } }

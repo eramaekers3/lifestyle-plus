@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -47,6 +48,19 @@ struct CardPreview: View {
     static let mine: Theme = { var t = Theme(); t.mode = "dark"; t.font = "fraunces"; t.backdrop = "strong"; return t }()
     static let light: Theme = { var t = mine; t.mode = "light"; t.font = "geist"; t.accent = "#7cc4ff"; return t }()
     private let e = DayEntry(date: .now, snap: .sample)
+    /// Checks two off for real: one task, and one step of a layered task.
+    @State private var checked = "checking"
+    @State private var after: DaySnap?
+    private func tryChecks() async {
+        var snap = DaySnap.sample
+        snap.tasks[1] = .init(id: "b", t: "Edit photos · Smith family", name: "Smith family", steps: [.init(id: "s1", label: "Edit photos"), .init(id: "s2", label: "Deliver gallery")], due: "Mon", hot: false)
+        Snap.data = try? JSONEncoder().encode(snap)
+        Checks.change { $0 = [] }
+        _ = try? await CheckOff("a", step: nil).perform()
+        _ = try? await CheckOff("b", step: "s1").perform()
+        after = DaySnap.saved
+        checked = "\(Checks.all.count) kept: " + (after?.tasks.map(\.t).joined(separator: ", ") ?? "nothing saved")
+    }
     private func day(_ t: Theme, _ f: WidgetFamily, _ w: CGFloat, _ h: CGFloat) -> some View {
         DayFace(entry: e, family: f).padding(16).frame(width: w, height: h).themed(t).background { Backdrop(theme: t) }.clipShape(RoundedRectangle(cornerRadius: 24))
     }
@@ -54,7 +68,11 @@ struct CardPreview: View {
         VStack(spacing: 8) {
             DeepCard(state: Self.demo).padding(16).themed(Self.mine, .deep).background { Backdrop(theme: Self.mine, place: .deep) }.clipShape(RoundedRectangle(cornerRadius: 26))
             day(Self.mine, .systemMedium, 338, 158)
-            day(Self.mine, .systemLarge, 338, 354)
+            DayFace(entry: DayEntry(date: .now, snap: after ?? .sample), family: .systemLarge).padding(16).frame(width: 338, height: 354).themed(Self.mine).background { Backdrop(theme: Self.mine) }.clipShape(RoundedRectangle(cornerRadius: 24))
+            HStack {
+                Toggle(isOn: true, intent: CheckOff("z", step: nil)) { EmptyView() }.toggleStyle(TaskCheck(hot: true)).themed(Self.mine)
+                Text(checked).font(.system(size: 12)).foregroundStyle(.white)
+            }
             HStack(spacing: 22) { day(Self.mine, .systemSmall, 158, 158); day(Self.light, .systemSmall, 158, 158) }
         }
         .frame(width: 362)
@@ -62,6 +80,7 @@ struct CardPreview: View {
         .scaleEffect(0.7) // so it all fits on a small phone
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(white: 0.35))
+        .task { await tryChecks() }
     }
 }
 #endif

@@ -1,12 +1,6 @@
 import UIKit
 import WebKit
 
-struct BridgeError: LocalizedError {
-    let message: String
-    init(_ message: String) { self.message = message }
-    var errorDescription: String? { message }
-}
-
 /// The live website, plus a bridge that lets it use the phone.
 ///
 /// The page calls `plusNative.send(name, args)` (see src/lib/native.js) and gets a promise back.
