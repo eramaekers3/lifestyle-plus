@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// A deep work session, on the Lock Screen and with the Dynamic Island held open. In the colors of the app's deep mode.
 struct DeepCard: View {
