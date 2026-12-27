@@ -16,7 +16,7 @@ struct DaySnap: Codable {
     static let sample: DaySnap = {
         let cal = Calendar.current, now = cal.component(.hour, from: Date()) * 60
         let day = Day(date: Snap.day(.now), items: [
-            Item(s: now - 30, e: now + 90, t: "Econ paper draft", c: nil), Item(s: now + 120, e: now + 170, t: "CSCE 361", c: "#a7b4ff"),
+            Item(s: max(0, now - 30), e: now + 90, t: "Econ paper draft", c: nil), Item(s: now + 120, e: now + 170, t: "CSCE 361", c: "#a7b4ff"),
             Item(s: now + 180, e: now + 240, t: "Lift", c: "#7cc4ff"), Item(s: now + 270, e: now + 330, t: "Dinner with family", c: "#ff86b8"),
         ])
         return DaySnap(accent: "#7fdca0", days: [day], tasks: [Task(t: "Finish econ outline", due: "Today", hot: true), Task(t: "Edit senior photos", due: "Mon", hot: false), Task(t: "Email Professor Lee", due: nil, hot: false)], waiting: 9)

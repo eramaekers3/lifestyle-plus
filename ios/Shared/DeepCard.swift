@@ -57,7 +57,9 @@ struct CardPreview: View {
             day(Self.mine, .systemLarge, 338, 354)
             HStack(spacing: 22) { day(Self.mine, .systemSmall, 158, 158); day(Self.light, .systemSmall, 158, 158) }
         }
-        .padding(.horizontal, 12)
+        .frame(width: 362)
+        .fixedSize()
+        .scaleEffect(0.7) // so it all fits on a small phone
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(white: 0.35))
     }
