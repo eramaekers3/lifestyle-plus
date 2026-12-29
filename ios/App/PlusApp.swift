@@ -52,6 +52,15 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
         #if DEBUG
         // For a picture of the Lock Screen cards in a build's log.
         if ProcessInfo.processInfo.environment["PLUS_CARD"] != nil { window.rootViewController = UIHostingController(rootView: CardPreview()) }
+        // Tries the calendar steps for real, and leaves the answer where the build can read it.
+        if ProcessInfo.processInfo.environment["PLUS_CALENDAR"] != nil {
+            window.rootViewController = UIViewController()
+            Task { @MainActor in
+                let result = await Calendars.selfTest()
+                let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("calendar.txt")
+                try? result.write(to: file, atomically: true, encoding: .utf8)
+            }
+        }
         #endif
         window.makeKeyAndVisible()
         self.window = window

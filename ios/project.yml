@@ -35,6 +35,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
         NSLocationWhenInUseUsageDescription: "Gets the weather where you are."
+        NSCalendarsFullAccessUsageDescription: "Shows your events around your time blocks, and adds the blocks and events you choose."
         NSHealthUpdateUsageDescription: "lifestyle+ only reads from Apple Health. It doesn’t save anything there."
         NSHealthShareUsageDescription: "Reads your steps, weight, sleep and workouts to show them in lifestyle+."
     entitlements:

@@ -4,6 +4,7 @@ enum Features {
     @MainActor static func install(on web: Web) {
         Location.shared.install(on: web) // for the weather
         Health.install(on: web)
+        Calendars.install(on: web)
         DeepActivity.install(on: web)
         WidgetBridge.install(on: web)
         ThemeBridge.install(on: web) { await DeepActivity.restyle($0) }

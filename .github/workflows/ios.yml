@@ -84,6 +84,17 @@ jobs:
           xcrun simctl io "$id" screenshot build/card.png
           sips -s format jpeg -s formatOptions 70 -Z 1100 build/card.png --out build/small.jpg >/dev/null
           echo "WATCH-card:$(base64 -i build/small.jpg | tr -d '\n')"
+      - name: Add, change and delete calendar events in the simulator
+        working-directory: ios
+        run: |
+          app=com.eramaekers.lifestyleplus
+          xcrun simctl terminate booted $app || true
+          xcrun simctl privacy booted grant calendar $app
+          SIMCTL_CHILD_PLUS_CALENDAR=1 xcrun simctl launch --terminate-running-process booted $app
+          file="$(xcrun simctl get_app_container booted $app data)/Documents/calendar.txt"
+          for i in $(seq 1 30); do [ -s "$file" ] && break; sleep 3; done
+          echo "CALENDAR: $(cat "$file")"
+          grep -q "ok drop" "$file" && ! grep -q FAIL "$file"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
