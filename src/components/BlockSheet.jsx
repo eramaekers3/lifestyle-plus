@@ -4,10 +4,12 @@ import { put, remove } from '../store.js';
 import { BLOCK_TYPES, useStack } from '../lib/model.js';
 import { minToLabel, fmtDur } from '../lib/dates.js';
 import { toast } from '../lib/toast.js';
+import { connectPhoneCalendar, newEvent, usePhoneCalendar } from '../lib/phoneCalendar.js';
 
 const TIMES = Array.from({ length: 24 * 4 + 1 }, (_, i) => i * 15);
+// Times picked in the Calendar app can fall between the quarter hours.
+const withTime = (list, m) => (list.includes(m) ? list : [...list, m].sort((a, b) => a - b));
 const DURATIONS = [30, 60, 90, 120];
-
 
 export default function BlockSheet({ block, onClose }) {
   const { active, backlog } = useStack();
@@ -15,6 +17,7 @@ export default function BlockSheet({ block, onClose }) {
   const [confirmDel, setConfirmDel] = useState(false);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const linkable = [...active, ...backlog];
+  const phone = usePhoneCalendar();
   const bad = f.end <= f.start;
   const [showAll, setShowAll] = useState(false);
   const picked = linkable.find((t) => t.id === f.taskId);
@@ -137,7 +140,7 @@ export default function BlockSheet({ block, onClose }) {
               setF((x) => ({ ...x, start: s, end: Math.min(1440, s + Math.max(15, x.end - x.start)) }));
             }}
           >
-            {TIMES.slice(0, -1).map((m) => (
+            {withTime(TIMES.slice(0, -1), f.start).map((m) => (
               <option key={m} value={m}>{minToLabel(m)}</option>
             ))}
           </select>
@@ -145,7 +148,7 @@ export default function BlockSheet({ block, onClose }) {
         <label className="f" htmlFor="blk-end">
           Ends
           <select id="blk-end" className="input" value={f.end} onChange={(e) => set('end', +e.target.value)}>
-            {TIMES.slice(1).map((m) => (
+            {withTime(TIMES.slice(1), f.end).map((m) => (
               <option key={m} value={m}>{m === 1440 ? 'midnight' : minToLabel(m)}</option>
             ))}
           </select>
@@ -168,8 +171,23 @@ export default function BlockSheet({ block, onClose }) {
           </div>
         </div>
 
+        <AppleCalendar value={f.apple} onPick={(v) => set('apple', v)} />
+
         <div className="btn-row full">
           <button className="btn" disabled={bad}>{block.id ? 'Save' : 'Add block'}</button>
+          {!block.id && phone.access === 'on' && (
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={bad}
+              onClick={() => {
+                onClose();
+                newEvent({ ...f, title: f.title.trim() });
+              }}
+            >
+              Make it an event
+            </button>
+          )}
           {block.id && (
             <button
               type="button"
@@ -187,5 +205,37 @@ export default function BlockSheet({ block, onClose }) {
         </div>
       </form>
     </Sheet>
+  );
+}
+
+/** Which of your calendars this block is also in. Only the iPhone app can put it there. */
+function AppleCalendar({ value, onPick }) {
+  const phone = usePhoneCalendar();
+  if (phone.access === 'none') {
+    return value ? <p className="f full muted small">Also in your Apple Calendar. Changes made here show up there the next time you open lifestyle+ on your iPhone.</p> : null;
+  }
+  if (phone.access !== 'on') {
+    return (
+      <div className="f full">
+        <span className="f-label">Apple Calendar</span>
+        <button type="button" className="mini" style={{ justifySelf: 'start', alignSelf: 'flex-start' }} onClick={() => connectPhoneCalendar().catch((e) => toast(e.message))}>
+          {phone.access === 'blocked' ? 'Turn on in iPhone Settings' : 'Connect to add blocks'}
+        </button>
+      </div>
+    );
+  }
+  const options = phone.calendars.filter((c) => c.canAdd);
+  const lost = value && !options.some((c) => c.id === value);
+  return (
+    <label className="f full" htmlFor="blk-cal">
+      Apple Calendar
+      <select id="blk-cal" className="input" value={value || ''} onChange={(e) => onPick(e.target.value)}>
+        <option value="">Not in your calendar</option>
+        {lost && <option value={value}>A calendar that isn’t on this phone</option>}
+        {options.map((c) => (
+          <option key={c.id} value={c.id}>{c.name}{options.some((o) => o !== c && o.name === c.name) ? ` (${c.account})` : ''}</option>
+        ))}
+      </select>
+    </label>
   );
 }

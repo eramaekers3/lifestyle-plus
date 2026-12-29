@@ -4,6 +4,9 @@ A native app around the live site (lifestyle-plus.vercel.app). Changes to the si
 this folder need one. The site talks to the phone through `src/lib/native.js`, which does nothing in Safari.
 
 - Apple Health (steps, weight, sleep, workouts) goes to `/api/health`, including in the background. Connect it in Settings → Connections.
+- Apple Calendar (`App/Calendars.swift`, `src/lib/phoneCalendar.js`): shows the phone's own calendars, opens Apple's editor for events, and
+  puts a time block in a calendar when you choose one on it. After that the two follow each other; if both changed, the block wins.
+  Connect it in Settings → Connections. Blocks edited in Safari reach the calendar the next time the iPhone app is open.
 - Siri: "Add a task to lifestyle+", "Add groceries to lifestyle+".
 - Deep work shows on the Lock Screen and in the Dynamic Island, filling up toward the time you planned.
 - Connecting a bank still has to be done in the Safari version (some banks finish signing in there).

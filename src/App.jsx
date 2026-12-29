@@ -5,6 +5,7 @@ import { Icon, Toaster } from './components/ui.jsx';
 import { WeatherTop } from './components/Weather.jsx';
 import Notices from './components/Notices.jsx';
 import { useCalendarSync } from './lib/calendar.js';
+import { usePhoneCalendarSync } from './lib/phoneCalendar.js';
 import { useCanvasSync } from './lib/canvas.js';
 import { useTheme, useHeartIcon } from './lib/theme.js';
 import CaptureSheet from './components/CaptureSheet.jsx';
@@ -71,6 +72,7 @@ export default function App() {
   const [ritual, setRitual] = useState(() => (window.location.hash === '#shutdown' ? 'shutdown' : null));
   const sync = useSyncStatus();
   useCalendarSync();
+  usePhoneCalendarSync();
   useCanvasSync();
   useCanvasTasks();
   useShootTasks();

@@ -51,7 +51,7 @@ export default function DayView({ date }) {
     newBlockAt(Math.min(1380, Math.max(settings.dayStart * 60, base)));
   };
   const copyPrev = () => {
-    putMany(prevBlocks.map((b) => ['block', { ...b, id: undefined, sample: undefined, date }]));
+    putMany(prevBlocks.map((b) => ['block', { ...b, id: undefined, sample: undefined, apple: undefined, date }]));
     toast(`Copied ${prevBlocks.length} blocks`);
   };
 

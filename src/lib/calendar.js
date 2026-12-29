@@ -1,8 +1,10 @@
-// Apple Calendar events, read-only.
+// Apple Calendar events. In the iPhone app they come from the phone itself (phoneCalendar.js);
+// everywhere else from public links, read-only.
 // Calendar links live in settings (so they sync between devices). Fetched events are cached
 // on this device so the timeline still shows them offline.
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { useSettings, saveSettings, get, SETTINGS_ID } from '../store.js';
+import { useKind, useSettings, saveSettings, get, SETTINGS_ID } from '../store.js';
+import { phoneCalendars, usePhoneCalendar } from './phoneCalendar.js';
 import { newId } from './ids.js';
 import { addDays, iso, todayISO } from './dates.js';
 
@@ -100,8 +102,27 @@ export async function refreshCalendar(cal, force = false) {
 export function useCalendarStatus() {
   const { calendars = [] } = useSettings();
   const c = useSyncExternalStore(subscribe, snapshot);
-  return calendars.map((cal, i) => ({ ...cal, ...(c[cal.id] || {}), color: calColor(cal, i) }));
+  return useMemo(() => calendars.map((cal, i) => ({ ...cal, ...(c[cal.id] || {}), color: calColor(cal, i) })), [calendars, c]);
 }
+
+/** The calendars on the timeline: the phone's own once it's connected, else your links. [{ id, name, color, events, fromPhone }] */
+export function useCalendarSources() {
+  const links = useCalendarStatus();
+  const phone = usePhoneCalendar();
+  return useMemo(() => {
+    if (phone.access !== 'on') return links;
+    return phoneCalendars(phone, links)
+      .filter((c) => c.on)
+      .map((c) => ({ ...c, fromPhone: true, events: phone.events.filter((e) => e.calendar === c.id) }));
+  }, [phone, links]);
+}
+
+/** The time block an event was made from, if it was. */
+const blockOf = (ev) => {
+  if (ev.block) return ev.block;
+  const m = /^https:\/\/lifestyle-plus\.vercel\.app\/\?block=([^&#]+)/.exec(ev.link || '');
+  return m ? decodeURIComponent(m[1]) : '';
+};
 
 /** Keeps calendars fresh while the app is open. Mount once. */
 export function useCalendarSync() {
@@ -130,17 +151,18 @@ const minutesOf = (d) => d.getHours() * 60 + d.getMinutes();
  * { [date]: { timed: [{ id, title, start, end, calendar }], allDay: [{ id, title, calendar }] } }
  */
 export function useCalendarDays() {
-  const { calendars = [] } = useSettings();
-  const c = useSyncExternalStore(subscribe, snapshot);
+  const sources = useCalendarSources();
+  const blocks = useKind('block');
   return useMemo(() => {
     const days = {};
     const day = (d) => (days[d] = days[d] || { timed: [], allDay: [] });
-    calendars.forEach((cal, i) => {
-      const entry = c[cal.id];
-      if (!entry || !entry.events) return;
-      const calendar = entry.name || 'Apple Calendar';
-      const color = calColor(cal, i);
-      for (const ev of entry.events) {
+    const blockIds = new Set(blocks.map((b) => b.id));
+    sources.forEach((cal) => {
+      if (!cal.events) return;
+      const calendar = cal.name || 'Apple Calendar';
+      const color = cal.color;
+      for (const ev of cal.events) {
+        if (blockIds.has(blockOf(ev))) continue; // already on the timeline as the block itself
         if (ev.allDay) {
           for (let d = ev.start; d < ev.end; d = addDays(d, 1)) day(d).allDay.push({ id: `${cal.id}:${ev.id}`, title: ev.title, calendar, color });
           continue;
@@ -161,10 +183,11 @@ export function useCalendarDays() {
             color,
             cal: true,
             type: 'cal',
+            ...(ev.event ? { event: ev.event, at: ev.at, canEdit: ev.canEdit } : {}),
           });
         }
       }
     });
     return days;
-  }, [calendars, c]);
+  }, [sources, blocks]);
 }

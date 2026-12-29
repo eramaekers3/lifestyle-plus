@@ -3,7 +3,7 @@ import { put, useKind, useRecord, useSettings } from '../store.js';
 import { idFor } from '../lib/ids.js';
 import { addDays, fmt, fmtDur, iso, nowMin, todayISO, weekStart } from '../lib/dates.js';
 import { BLOCK_TYPES } from '../lib/model.js';
-import { useCalendarDays, useCalendarStatus } from '../lib/calendar.js';
+import { useCalendarDays, useCalendarSources } from '../lib/calendar.js';
 import { useSchool, overdue, markPastDone } from '../lib/canvas.js';
 import { toast } from '../lib/toast.js';
 import SchoolList from '../components/SchoolList.jsx';
@@ -21,7 +21,7 @@ export default function WeekView({ date, openDay }) {
   const plan = useRecord(idFor(`week:${ws}`));
   const today = todayISO();
   const calDays = useCalendarDays();
-  const cals = useCalendarStatus().filter((c) => c.events);
+  const cals = useCalendarSources().filter((c) => c.events);
   const [edit, setEdit] = useState(null);
 
   const byDay = useMemo(() => {

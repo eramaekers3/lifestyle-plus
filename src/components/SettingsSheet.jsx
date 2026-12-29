@@ -3,6 +3,7 @@ import { LOOKS } from '../lib/theme.js';
 import CustomizePage from './CustomizeSheet.jsx';
 import { getHealthKeyInfo, createHealthKey, deleteHealthKey, useNativeHealth } from '../lib/health.js';
 import { isNative } from '../lib/native.js';
+import { connectPhoneCalendar, phoneCalendars, showCalendar, usePhoneCalendar } from '../lib/phoneCalendar.js';
 import { parseStreaksExport, streaksToRecords } from '../lib/streaksImport.js';
 import { list, putMany, recentlyDeleted } from '../store.js';
 import { Icon, Sheet } from './ui.jsx';
@@ -69,6 +70,7 @@ export default function SettingsSheet({ onClose }) {
         {page === 'notifications' && <NotifySection signedIn={signedIn} />}
         {page === 'connections' && (
           <>
+            {isNative && <PhoneCalendarSection />}
             <CalendarSection />
             <CanvasSection />
             <ShootSection signedIn={signedIn} />
@@ -232,7 +234,57 @@ function SavedTo() {
   );
 }
 
+/** The iPhone app: the phone's own calendars, no links needed. */
+function PhoneCalendarSection() {
+  const phone = usePhoneCalendar();
+  const links = useCalendarStatus();
+  const cals = phoneCalendars(phone, links);
+  const connect = () => connectPhoneCalendar().catch((e) => toast(e.message));
+  if (phone.old) {
+    return (
+      <section className="set-sec">
+        <h3>Apple Calendar on this iPhone</h3>
+        <p className="muted small">Update lifestyle+ in TestFlight to add events and time blocks to your calendar.</p>
+      </section>
+    );
+  }
+  return (
+    <section className="set-sec">
+      <h3>Apple Calendar on this iPhone</h3>
+      {phone.access === 'on' ? (
+        <>
+          <p className="muted small">Pick what shows on your timeline. Tap an event there to edit it. To put a time block in a calendar, open the block and choose one.</p>
+          <ul className="rows cal-list">
+            {cals.map((c) => (
+              <li key={c.id} className="row">
+                <span className="cal-swatch" style={{ '--c': c.color }} aria-hidden="true" />
+                <span className="row-title">
+                  <b>{c.name}</b>
+                  <span className="muted small cal-state">{c.account && c.account !== c.name ? ` · ${c.account}` : ''}{c.canAdd ? '' : ' · view only'}</span>
+                </span>
+                <button className="mini" aria-pressed={c.on} onClick={() => showCalendar(c.id, !c.on)} aria-label={`${c.on ? 'Hide' : 'Show'} ${c.name}`}>{c.on ? 'Shown' : 'Hidden'}</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <p className="muted small">
+            {phone.access === 'blocked'
+              ? 'Calendar access is off. In iPhone Settings, open Calendars for lifestyle+ and choose Full Access.'
+              : 'Shows your events right away, and lets you add events and time blocks to your calendar.'}
+          </p>
+          <div className="btn-row">
+            <button className="btn" onClick={connect}>{phone.access === 'blocked' ? 'Open iPhone Settings' : 'Connect Apple Calendar'}</button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 function CalendarSection() {
+  const phoneOn = usePhoneCalendar().access === 'on';
   const calendars = useCalendarStatus();
   const [url, setUrl] = useState('');
   const [err, setErr] = useState('');
@@ -258,8 +310,12 @@ function CalendarSection() {
 
   return (
     <section className="set-sec">
-      <h3>Apple Calendar</h3>
-      <p className="muted small">Your events show on the day timeline as fixed blocks. Read-only, refreshed every 10 minutes. Tap a calendar’s dot to change its color.</p>
+      <h3>{isNative ? 'Calendar links for Safari' : 'Apple Calendar'}</h3>
+      <p className="muted small">
+        {phoneOn
+          ? 'This iPhone doesn’t need these. Keep them if you want your events in the Safari version or on your laptop. A calendar’s dot sets its color here too.'
+          : 'Your events show on the day timeline as fixed blocks. Read-only, refreshed every 10 minutes. Tap a calendar’s dot to change its color.'}
+      </p>
       {calendars.length > 0 && <SavedTo />}
 
       {calendars.length > 0 && (

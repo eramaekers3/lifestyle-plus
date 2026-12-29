@@ -195,7 +195,7 @@ function BlockTomorrow({ today, tomorrow }) {
   const [edit, setEdit] = useState(null);
 
   const copy = () => {
-    putMany(todays.map((b) => ['block', { ...b, id: undefined, sample: undefined, taskId: '', date: tomorrow }]));
+    putMany(todays.map((b) => ['block', { ...b, id: undefined, sample: undefined, apple: undefined, taskId: '', date: tomorrow }]));
     toast(`Copied ${todays.length} blocks to tomorrow`);
   };
   const add = () => {

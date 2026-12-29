@@ -222,7 +222,8 @@ enum Calendars {
                     // Nothing new here. If it was changed in the Calendar app, the block follows.
                     known[id]?.event = e.eventIdentifier ?? k.event
                     let there = Sent(title: e.title ?? "", start: ms(e.startDate), end: ms(e.endDate), calendar: e.calendar.calendarIdentifier)
-                    if !e.isAllDay, !there.looksLike(want) {
+                    let oneDay = Calendar.current.isDate(e.startDate, inSameDayAs: e.endDate.addingTimeInterval(-1)) // a block can't run past midnight
+                    if !e.isAllDay, oneDay, !there.looksLike(want) {
                         changed.append(["id": id, "title": there.title, "start": there.start, "end": there.end, "calendar": there.calendar])
                         known[id] = Sent(event: e.eventIdentifier ?? k.event, title: there.title, start: there.start, end: there.end, calendar: there.calendar)
                     }

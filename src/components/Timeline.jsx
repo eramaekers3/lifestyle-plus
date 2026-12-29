@@ -2,6 +2,7 @@ import { layoutBlocks } from '../lib/model.js';
 import { minToLabel, nowMin, todayISO, fmtDur } from '../lib/dates.js';
 import { useNow } from './ui.jsx';
 import { toast } from '../lib/toast.js';
+import { openEvent } from '../lib/phoneCalendar.js';
 
 const PX = 0.6; // pixels per minute (36px per hour) — the whole day fits without scrolling
 
@@ -55,7 +56,8 @@ export default function Timeline({ date, blocks, events = [], tasksById, dayStar
                   }}
                   onClick={(ev) => {
                     ev.stopPropagation();
-                    toast(`From ${b.calendar}. Edit it in Apple Calendar.`);
+                    if (b.canEdit) openEvent(b);
+                    else toast(b.event ? `From ${b.calendar}, which can’t be changed.` : `From ${b.calendar}. Edit it in Apple Calendar.`);
                   }}
                   aria-label={`${b.title}, ${minToLabel(b.start)} to ${minToLabel(b.end)}, from ${b.calendar}`}
                 >
